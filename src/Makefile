@@ -34,7 +34,7 @@ BUILD_RELEASE_DIR=release$(ARCH)$(GLIBC)
 CC=gcc
 
 # BASE_CFLAGS=-Dstricmp=strcasecmp
-BASE_CFLAGS=-Dstricmp=strcasecmp -std=gnu89
+BASE_CFLAGS=-std=gnu89
 RELEASE_CFLAGS=$(BASE_CFLAGS) -g -mpentiumpro -O6 -ffast-math -funroll-loops \
 	-fomit-frame-pointer -fexpensive-optimizations
 DEBUG_CFLAGS=$(BASE_CFLAGS) -g

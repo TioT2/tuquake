@@ -107,12 +107,12 @@ void (*vid_menukeyfn)(int key);
 void VID_MenuKey (int key);
 
 typedef unsigned short PIXEL16;
-typedef unsigned long PIXEL24;
+typedef unsigned int PIXEL24;
 static PIXEL16 st2d_8to16table[256];
 static PIXEL24 st2d_8to24table[256];
 static int shiftmask_fl=0;
-static long r_shift,g_shift,b_shift;
-static unsigned long r_mask,g_mask,b_mask;
+static int r_shift,g_shift,b_shift;
+static unsigned int r_mask,g_mask,b_mask;
 
 void shiftmask_init()
 {
@@ -227,7 +227,8 @@ void st3_fixup( XImage *framebuf, int x, int y, int width, int height)
 
 	// printf ("BPL: %d WxH: %dx%d FWxFH: %dx%d XY: %d %d\n", framebuf->bytes_per_line, framebuf->width, framebuf->height, width, height, x, y);
 
-	for (yi = y; yi < (y+height); yi++) {
+	for (yi = y; yi < (y+height); yi++)
+	{
 		src = &framebuf->data [yi * framebuf->bytes_per_line];
 
 		// Duff's Device
@@ -248,13 +249,8 @@ void st3_fixup( XImage *framebuf, int x, int y, int width, int height)
 //				} while (--n > 0);
 //		}
 
-		// printf("Y: %d\n", yi);
-		for (xi = (x + width - 1); xi >= x; xi--) {
-			int srcv = src[xi];
-			srcv = st2d_8to16table[srcv];
-			// printf("%d %d\n", xi, srcv);
-			((PIXEL24 *)src)[xi] = srcv;
-		}
+		for (xi = (x + width - 1); xi >= x; xi--)
+			((PIXEL24 *)src)[xi] = st2d_8to16table[src[xi]];
 
 //		for(xi = (x+width-1); xi >= x; xi--) {
 //			int srcv = src[xi];
