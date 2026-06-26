@@ -29,7 +29,7 @@ BUILD_RELEASE_DIR=release$(ARCH)$(GLIBC)
 
 CC=gcc
 
-BASE_CFLAGS=-std=gnu99 -Wno-trigraphs
+BASE_CFLAGS=-std=c23 -Wno-trigraphs -MMD
 RELEASE_CFLAGS=$(BASE_CFLAGS) -g -mpentiumpro -O6 -ffast-math -funroll-loops \
 	-fomit-frame-pointer -fexpensive-optimizations
 DEBUG_CFLAGS=$(BASE_CFLAGS) -g
@@ -86,6 +86,7 @@ SOFT_SRCS = \
 	console.c \
 	crc.c \
 	cvar.c \
+	\
 	draw.c \
 	d_edge.c \
 	d_fill.c \
@@ -99,6 +100,7 @@ SOFT_SRCS = \
 	d_surf.c \
 	d_vars.c \
 	d_zpoint.c \
+	\
 	host.c \
 	host_cmd.c \
 	keys.c \
@@ -146,8 +148,13 @@ SOFT_SRCS = \
 	snd_null.c
 # cd_linux.c \ # sys_linux.c \ # vid_x.c \ # snd_null.c # snd_dma.c snd_mem.c snd_mix.c snd_linux.c
 
+
 # Create targets for **all** c files for SOFT, but use only chosen ones
 SOFT_OBJS = $(patsubst %.c, $(BUILDDIR)/soft/%.o, $(SOFT_SRCS))
+SOFT_DEPS = $(SOFT_OBJS:.o=.d)
+
+-include $(SOFT_DEPS)
+
 $(BUILDDIR)/soft/%.o: %.c
 	$(CC) $(CFLAGS) $(XCFLAGS) -o $@ -c $<
 

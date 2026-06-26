@@ -167,6 +167,7 @@ void Sys_Printf (char *fmt, ...)
 	va_end (argptr);
 }
 
+// Do something about it
 void Sys_Quit (void)
 {
 	exit (0);
@@ -191,12 +192,10 @@ void Sys_Sleep (void)
 
 int main (int argc, char **argv)
 {
-	static quakeparms_t    parms;
+	static quakeparms_t    parms = {};
 
 	if (!SDL_Init (SDL_INIT_VIDEO))
-	{
 		return 1;
-	}
 
 	parms.memsize = 32*1024*1024;
 	parms.membase = malloc (parms.memsize);
@@ -214,7 +213,7 @@ int main (int argc, char **argv)
 
 	double time;
 	double newtime;
-	double oldtime = Sys_FloatTime ();
+	double oldtime = Sys_FloatTime () - 0.01;
 
 	while (1)
 	{
@@ -225,7 +224,7 @@ int main (int argc, char **argv)
 
 			while (time < sys_ticrate.value)
 			{
-				Sys_Sleep();
+				Sys_Sleep ();
 				newtime = Sys_FloatTime ();
 				time = newtime - oldtime;
 			}
@@ -233,11 +232,6 @@ int main (int argc, char **argv)
 		else
 		{
 		// yield the CPU for a little while when paused, minimized, or not the focus
-			if (cl.paused)
-			{
-				scr_skipupdate = 1;		// no point in bothering to draw
-			}
-
 			newtime = Sys_FloatTime ();
 			time = newtime - oldtime;
 		}

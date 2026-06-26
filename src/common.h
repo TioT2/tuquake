@@ -27,7 +27,9 @@ typedef unsigned char 		byte;
 #undef true
 #undef false
 
-typedef enum {false, true}	qboolean;
+// Use true and false from c version
+typedef int qboolean;
+// typedef enum {false, true}	qboolean;
 
 //============================================================================
 

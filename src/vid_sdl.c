@@ -39,51 +39,72 @@ typedef struct
 	int16_t * depth_buffer_data;
 	long high_hunk_mark;
 
-	/// Main output window
+	/// Main window
 	SDL_Window *window;
 
-	/// Mouse initialization flag
-	bool mouse_init;
+	struct {
+		/// Mouse initialization flag
+		bool mouse_init : 1;
+	};
 } sdlctx_t;
 
-static sdlctx_t sdl;
+static sdlctx_t sdl = {};
+
+static size_t AlignSize (size_t v) {
+	return (v + 15) / 16 * 16;
+}
 
 /// Resize vid buffer to certain dimensions
-static void ResizeBuffers (uint32_t width, uint32_t height)
+static bool ResizeBuffers (uint32_t width, uint32_t height)
 {
-	// Configure size and aspect
-	vid.maxwarpwidth = vid.width = vid.conwidth = width;
-	vid.maxwarpheight = vid.height = vid.conheight = height;
-	vid.aspect = width > height ? (float)width / height : -(float)height / width;
-	vid.buffer = vid.conbuffer = NULL;
-	vid.rowbytes = vid.conrowbytes = 0;
+	printf ("RESIZE TO %dx%d HIGHMARK: %X\n", width, height, sdl.high_hunk_mark);
 
 	// Deallocate current buffers if needed
 	if (sdl.color_buffer_data != NULL || sdl.depth_buffer_data != NULL)
 	{
+		printf ("DEALLOC\n");
 		D_FlushCaches ();
 		Hunk_FreeToHighMark (sdl.high_hunk_mark);
 		sdl.color_buffer_data = NULL;
 		sdl.depth_buffer_data = NULL;
-		sdl.high_hunk_mark = Hunk_HighMark ();
 	}
 
-	size_t depth_buffer_size = sizeof (*sdl.depth_buffer_data) * vid.width * vid.height;
-	size_t color_buffer_size = sizeof (*sdl.color_buffer_data) * vid.width * vid.height;
-	size_t cache_size = D_SurfaceCacheForRes (vid.width, vid.height);
+	size_t depth_buffer_size = AlignSize (sizeof (*sdl.depth_buffer_data) * width * height);
+	size_t color_buffer_size = AlignSize (sizeof (*sdl.color_buffer_data) * width * height);
+	size_t cache_size = AlignSize (D_SurfaceCacheForRes (width, height));
 
+	sdl.high_hunk_mark = Hunk_HighMark ();
 	uint8_t *buffers = Hunk_HighAllocName (color_buffer_size + depth_buffer_size + cache_size, "video");
 	if (buffers == NULL)
-		Sys_Error ("Cannot allocate color and depth buffers\n");
+	{
+		printf ("FAIL\n");
+		return false;
+	}
 
-	vid.rowbytes = vid.width;
-	vid.conrowbytes = vid.width;
+	printf ("SUCCESS\n");
 
-	sdl.depth_buffer_data = (int16_t *)buffers;
-	sdl.color_buffer_data = (uint8_t *)(buffers + depth_buffer_size);
-	vid.buffer = vid.conbuffer = sdl.color_buffer_data;
+	// So color experimentally determined that renderer writes after (rowbytes * height) color block
+	// Or some surface cache variables are not cleaned up during rendering
+	// uugh...
+	sdl.color_buffer_data = (uint8_t *) (buffers);
+	sdl.depth_buffer_data = (int16_t *) (buffers + color_buffer_size);
+
+	// Configure size and aspect
+
+	vid.width    = vid.conwidth    = width;
+	vid.height   = vid.conheight   = height;
+	vid.rowbytes = vid.conrowbytes = width;
+	vid.buffer   = vid.conbuffer   = sdl.color_buffer_data;
+
+	vid.aspect = (float)width / height;
+
+	vid.recalc_refdef = 1;
+	Con_CheckResize ();
+
+	D_InitCaches (buffers + depth_buffer_size + color_buffer_size, cache_size);
 	d_pzbuffer = sdl.depth_buffer_data;
-	D_InitCaches(buffers + depth_buffer_size + color_buffer_size, cache_size);
+
+	return true;
 }
 
 void VID_SetPalette (unsigned char *palette)
@@ -117,11 +138,14 @@ void VID_Init (unsigned char *palette)
 	sdl.window = SDL_CreateWindow ("TUQUAKE", init_width, init_height, 0);
 
 	// Configured locally
-	vid.numpages = 1;
 	vid.colormap = host_colormap;
 	vid.fullbright = 256 - LittleLong (*((int *)vid.colormap + 2048));
+	vid.maxwarpwidth = WARP_WIDTH;
+	vid.maxwarpheight = WARP_HEIGHT;
+	vid.numpages = 1;
 
-	ResizeBuffers (init_width, init_height);
+	if (!ResizeBuffers (init_width, init_height))
+		Sys_Error ("Cannot initialize color and depth buffers\n");
 }
 
 void VID_Shutdown (void)
@@ -142,7 +166,7 @@ void VID_Update (vrect_t *rects)
 	if (win_surface == NULL)
 		return;
 
-	SDL_Surface *surface = SDL_CreateSurfaceFrom (vid.width, vid.height, SDL_PIXELFORMAT_INDEX8, sdl.color_buffer_data, vid.width * 1);
+	SDL_Surface *surface = SDL_CreateSurfaceFrom (vid.width, vid.height, SDL_PIXELFORMAT_INDEX8, sdl.color_buffer_data, vid.width);
 	if (surface == NULL)
 		return;
 	SDL_SetSurfacePalette (surface, sdl.palette);
