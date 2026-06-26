@@ -22,9 +22,6 @@ ARCH=i386
 endif
 NOARCH=noarch
 
-MOUNT_DIR=/home/tiot2/projects/tuquake/src
-# MOUNT_DIR=/grog/Projects/WinQuake
-# MASTER_DIR=/grog/Projects/QuakeMaster
 MESA_DIR=/usr/local/src/Mesa-2.6
 
 BUILD_DEBUG_DIR=debug$(ARCH)$(GLIBC)
@@ -32,580 +29,205 @@ BUILD_RELEASE_DIR=release$(ARCH)$(GLIBC)
 
 CC=gcc
 
-BASE_CFLAGS=-std=gnu89 -Wno-trigraphs
+BASE_CFLAGS=-std=gnu99 -Wno-trigraphs
 RELEASE_CFLAGS=$(BASE_CFLAGS) -g -mpentiumpro -O6 -ffast-math -funroll-loops \
 	-fomit-frame-pointer -fexpensive-optimizations
 DEBUG_CFLAGS=$(BASE_CFLAGS) -g
 LDFLAGS=-lm
 SVGALDFLAGS=-lvga
-XLDFLAGS=-L/usr/X11R6/lib -lX11 -lXext # -lXxf86dga
-XCFLAGS=-DX11
+
+XLDFLAGS=$(shell pkg-config --libs sdl3)
+XCFLAGS=$(shell pkg-config --cflags sdl3)
 
 MESAGLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -L$(MESA_DIR)/lib -lMesaGL -lglide2x -lX11 -lXext -ldl
 GLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -lGL -lX11 -lXext -ldl -lXxf86dga -lXxf86vm -lm
 GLCFLAGS=-DGLQUAKE -I$(MESA_DIR)/include -I/usr/include/glide
 
-DO_CC=$(CC) $(CFLAGS) -o $@ -c $<
-DO_DEBUG_CC=$(CC) $(DEBUG_CFLAGS) -o $@ -c $<
-DO_GL_CC=$(CC) $(CFLAGS) $(GLCFLAGS) -o $@ -c $<
-DO_GL_DEBUG_CC=$(CC) $(DEBUG_CFLAGS) $(GLCFLAGS) -o $@ -c $<
-DO_X11_CC=$(CC) $(CFLAGS) $(XCFLAGS) -o $@ -c $<
-DO_X11_DEBUG_CC=$(CC) $(DEBUG_CFLAGS) $(XCFLAGS) -o $@ -c $<
-DO_O_CC=$(CC) -O $(CFLAGS) -o $@ -c $<
-DO_AS=$(CC) $(CFLAGS) -DELF -x assembler-with-cpp -o $@ -c $<
-DO_GL_AS=$(CC) $(CFLAGS) $(GLCFLAGS) -DELF -x assembler-with-cpp -o $@ -c $<
 
 #############################################################################
-# SETUP AND BUILD
+# Common setup
 #############################################################################
 
-TARGETS=$(BUILDDIR)/bin/quake.x11
-	#$(BUILDDIR)/bin/glquake
-	#$(BUILDDIR)/bin/glquake.glx
+TARGETS=$(BUILDDIR)/bin/quake.soft
+# $(BUILDDIR)/bin/glquake
+# $(BUILDDIR)/bin/glquake.glx
 
 build_debug:
 	@-mkdir $(BUILD_DEBUG_DIR) \
 		$(BUILD_DEBUG_DIR)/bin \
 		$(BUILD_DEBUG_DIR)/glquake \
-		$(BUILD_DEBUG_DIR)/x11
+		$(BUILD_DEBUG_DIR)/soft
 	$(MAKE) targets BUILDDIR=$(BUILD_DEBUG_DIR) CFLAGS="$(DEBUG_CFLAGS)"
 
 build_release:
 	@-mkdir $(BUILD_RELEASE_DIR) \
 		$(BUILD_RELEASE_DIR)/bin \
 		$(BUILD_RELEASE_DIR)/glquake \
-		$(BUILD_RELEASE_DIR)/x11
+		$(BUILD_RELEASE_DIR)/soft
 	$(MAKE) targets BUILDDIR=$(BUILD_RELEASE_DIR) CFLAGS="$(RELEASE_CFLAGS)"
 
 all: build_debug build_release
-
 targets: $(TARGETS)
 
 #############################################################################
-# X11 Quake
+# Software Quake
 #############################################################################
 
-X11_OBJS = \
-	$(BUILDDIR)/x11/cl_demo.o \
-	$(BUILDDIR)/x11/cl_input.o \
-	$(BUILDDIR)/x11/cl_main.o \
-	$(BUILDDIR)/x11/cl_parse.o \
-	$(BUILDDIR)/x11/cl_tent.o \
-	$(BUILDDIR)/x11/chase.o \
-	$(BUILDDIR)/x11/cmd.o \
-	$(BUILDDIR)/x11/common.o \
-	$(BUILDDIR)/x11/console.o \
-	$(BUILDDIR)/x11/crc.o \
-	$(BUILDDIR)/x11/cvar.o \
-	$(BUILDDIR)/x11/draw.o \
-	$(BUILDDIR)/x11/d_edge.o \
-	$(BUILDDIR)/x11/d_fill.o \
-	$(BUILDDIR)/x11/d_init.o \
-	$(BUILDDIR)/x11/d_modech.o \
-	$(BUILDDIR)/x11/d_part.o \
-	$(BUILDDIR)/x11/d_polyse.o \
-	$(BUILDDIR)/x11/d_scan.o \
-	$(BUILDDIR)/x11/d_sky.o \
-	$(BUILDDIR)/x11/d_sprite.o \
-	$(BUILDDIR)/x11/d_surf.o \
-	$(BUILDDIR)/x11/d_vars.o \
-	$(BUILDDIR)/x11/d_zpoint.o \
-	$(BUILDDIR)/x11/host.o \
-	$(BUILDDIR)/x11/host_cmd.o \
-	$(BUILDDIR)/x11/keys.o \
-	$(BUILDDIR)/x11/menu.o \
-	$(BUILDDIR)/x11/mathlib.o \
-	$(BUILDDIR)/x11/model.o \
-	$(BUILDDIR)/x11/net_dgrm.o \
-	$(BUILDDIR)/x11/net_loop.o \
-	$(BUILDDIR)/x11/net_main.o \
-	$(BUILDDIR)/x11/net_vcr.o \
-	$(BUILDDIR)/x11/net_udp.o \
-	$(BUILDDIR)/x11/net_bsd.o \
-	$(BUILDDIR)/x11/nonintel.o \
-	$(BUILDDIR)/x11/pr_cmds.o \
-	$(BUILDDIR)/x11/pr_edict.o \
-	$(BUILDDIR)/x11/pr_exec.o \
-	$(BUILDDIR)/x11/r_aclip.o \
-	$(BUILDDIR)/x11/r_alias.o \
-	$(BUILDDIR)/x11/r_bsp.o \
-	$(BUILDDIR)/x11/r_light.o \
-	$(BUILDDIR)/x11/r_draw.o \
-	$(BUILDDIR)/x11/r_efrag.o \
-	$(BUILDDIR)/x11/r_edge.o \
-	$(BUILDDIR)/x11/r_misc.o \
-	$(BUILDDIR)/x11/r_main.o \
-	$(BUILDDIR)/x11/r_sky.o \
-	$(BUILDDIR)/x11/r_sprite.o \
-	$(BUILDDIR)/x11/r_surf.o \
-	$(BUILDDIR)/x11/r_part.o \
-	$(BUILDDIR)/x11/r_vars.o \
-	$(BUILDDIR)/x11/screen.o \
-	$(BUILDDIR)/x11/sbar.o \
-	$(BUILDDIR)/x11/sv_main.o \
-	$(BUILDDIR)/x11/sv_phys.o \
-	$(BUILDDIR)/x11/sv_move.o \
-	$(BUILDDIR)/x11/sv_user.o \
-	$(BUILDDIR)/x11/zone.o	\
-	$(BUILDDIR)/x11/view.o	\
-	$(BUILDDIR)/x11/wad.o \
-	$(BUILDDIR)/x11/world.o \
-	$(BUILDDIR)/x11/cd_linux.o \
-	$(BUILDDIR)/x11/sys_linux.o \
-	$(BUILDDIR)/x11/vid_x.o \
-	$(BUILDDIR)/x11/snd_null.o #$(BUILDDIR)/x11/snd_dma.o #$(BUILDDIR)/x11/snd_mem.o #$(BUILDDIR)/x11/snd_mix.o #$(BUILDDIR)/x11/snd_linux.o
-
-$(BUILDDIR)/bin/quake.x11 : $(X11_OBJS)
-	$(CC) $(CFLAGS) -o $@ $(X11_OBJS) $(XLDFLAGS) $(LDFLAGS)
-
-####
-
-$(BUILDDIR)/x11/cl_demo.o :  $(MOUNT_DIR)/cl_demo.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/cl_input.o : $(MOUNT_DIR)/cl_input.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/cl_main.o :  $(MOUNT_DIR)/cl_main.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/cl_parse.o : $(MOUNT_DIR)/cl_parse.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/cl_tent.o :  $(MOUNT_DIR)/cl_tent.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/chase.o :    $(MOUNT_DIR)/chase.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/cmd.o :      $(MOUNT_DIR)/cmd.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/common.o :   $(MOUNT_DIR)/common.c
-	$(DO_X11_DEBUG_CC)
-
-$(BUILDDIR)/x11/console.o :  $(MOUNT_DIR)/console.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/crc.o :      $(MOUNT_DIR)/crc.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/cvar.o :     $(MOUNT_DIR)/cvar.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/draw.o :     $(MOUNT_DIR)/draw.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_edge.o :   $(MOUNT_DIR)/d_edge.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_fill.o :   $(MOUNT_DIR)/d_fill.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_init.o :   $(MOUNT_DIR)/d_init.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_modech.o : $(MOUNT_DIR)/d_modech.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_part.o :   $(MOUNT_DIR)/d_part.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_polyse.o : $(MOUNT_DIR)/d_polyse.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_scan.o :   $(MOUNT_DIR)/d_scan.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_sky.o :    $(MOUNT_DIR)/d_sky.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_sprite.o : $(MOUNT_DIR)/d_sprite.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_surf.o :   $(MOUNT_DIR)/d_surf.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_vars.o :   $(MOUNT_DIR)/d_vars.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/d_zpoint.o : $(MOUNT_DIR)/d_zpoint.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/host.o :     $(MOUNT_DIR)/host.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/host_cmd.o : $(MOUNT_DIR)/host_cmd.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/keys.o :     $(MOUNT_DIR)/keys.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/menu.o :     $(MOUNT_DIR)/menu.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/mathlib.o :  $(MOUNT_DIR)/mathlib.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/model.o :    $(MOUNT_DIR)/model.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/net_dgrm.o : $(MOUNT_DIR)/net_dgrm.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/net_loop.o : $(MOUNT_DIR)/net_loop.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/net_main.o : $(MOUNT_DIR)/net_main.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/net_vcr.o :  $(MOUNT_DIR)/net_vcr.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/net_udp.o :  $(MOUNT_DIR)/net_udp.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/net_bsd.o :  $(MOUNT_DIR)/net_bsd.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/nonintel.o : $(MOUNT_DIR)/nonintel.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/pr_cmds.o :  $(MOUNT_DIR)/pr_cmds.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/pr_edict.o : $(MOUNT_DIR)/pr_edict.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/pr_exec.o :  $(MOUNT_DIR)/pr_exec.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_aclip.o :  $(MOUNT_DIR)/r_aclip.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_alias.o :  $(MOUNT_DIR)/r_alias.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_bsp.o :    $(MOUNT_DIR)/r_bsp.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_light.o :  $(MOUNT_DIR)/r_light.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_draw.o :   $(MOUNT_DIR)/r_draw.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_efrag.o :  $(MOUNT_DIR)/r_efrag.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_edge.o :   $(MOUNT_DIR)/r_edge.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_misc.o :   $(MOUNT_DIR)/r_misc.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_main.o :   $(MOUNT_DIR)/r_main.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_sky.o :    $(MOUNT_DIR)/r_sky.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_sprite.o : $(MOUNT_DIR)/r_sprite.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_surf.o :   $(MOUNT_DIR)/r_surf.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_part.o :   $(MOUNT_DIR)/r_part.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/r_vars.o :   $(MOUNT_DIR)/r_vars.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/screen.o :   $(MOUNT_DIR)/screen.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/sbar.o :     $(MOUNT_DIR)/sbar.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/sv_main.o :  $(MOUNT_DIR)/sv_main.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/sv_phys.o :  $(MOUNT_DIR)/sv_phys.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/sv_move.o :  $(MOUNT_DIR)/sv_move.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/sv_user.o :  $(MOUNT_DIR)/sv_user.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/zone.o	:   $(MOUNT_DIR)/zone.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/view.o	:   $(MOUNT_DIR)/view.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/wad.o :      $(MOUNT_DIR)/wad.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/world.o :    $(MOUNT_DIR)/world.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/cd_linux.o : $(MOUNT_DIR)/cd_linux.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/sys_linux.o :$(MOUNT_DIR)/sys_linux.c
-	$(DO_X11_CC)
-
-$(BUILDDIR)/x11/vid_x.o: $(MOUNT_DIR)/vid_x.c
-	$(DO_O_CC)
-
-#$(BUILDDIR)/x11/snd_dma.o :  $(MOUNT_DIR)/snd_dma.c
-#	$(DO_X11_CC)
-
-#$(BUILDDIR)/x11/snd_mem.o :  $(MOUNT_DIR)/snd_mem.c
-#	$(DO_X11_CC)
-
-#$(BUILDDIR)/x11/snd_mix.o :  $(MOUNT_DIR)/snd_mix.c
-#	$(DO_X11_CC)
-
-#$(BUILDDIR)/x11/snd_linux.o :$(MOUNT_DIR)/snd_linux.c
-#	$(DO_X11_CC)
-$(BUILDDIR)/x11/snd_null.o :$(MOUNT_DIR)/snd_null.c
-	$(DO_X11_CC)
-
-#############################################################################
-# GLQuake
-#############################################################################
-
-GLQUAKE_OBJS= \
-	$(BUILDDIR)/glquake/cl_demo.o \
-	$(BUILDDIR)/glquake/cl_input.o \
-	$(BUILDDIR)/glquake/cl_main.o \
-	$(BUILDDIR)/glquake/cl_parse.o \
-	$(BUILDDIR)/glquake/cl_tent.o \
-	$(BUILDDIR)/glquake/chase.o \
-	$(BUILDDIR)/glquake/cmd.o \
-	$(BUILDDIR)/glquake/common.o \
-	$(BUILDDIR)/glquake/console.o \
-	$(BUILDDIR)/glquake/crc.o \
-	$(BUILDDIR)/glquake/cvar.o \
+# Software-rendered quake source files
+SOFT_SRCS = \
+	cl_demo.c \
+	cl_input.c \
+	cl_main.c \
+	cl_parse.c \
+	cl_tent.c \
+	chase.c \
+	cmd.c \
+	common.c \
+	console.c \
+	crc.c \
+	cvar.c \
+	draw.c \
+	d_edge.c \
+	d_fill.c \
+	d_init.c \
+	d_modech.c \
+	d_part.c \
+	d_polyse.c \
+	d_scan.c \
+	d_sky.c \
+	d_sprite.c \
+	d_surf.c \
+	d_vars.c \
+	d_zpoint.c \
+	host.c \
+	host_cmd.c \
+	keys.c \
+	menu.c \
+	mathlib.c \
+	model.c \
+	net_dgrm.c \
+	net_loop.c \
+	net_main.c \
+	net_vcr.c \
+	net_udp.c \
+	net_bsd.c \
+	nonintel.c \
+	pr_cmds.c \
+	pr_edict.c \
+	pr_exec.c \
+	r_aclip.c \
+	r_alias.c \
+	r_bsp.c \
+	r_light.c \
+	r_draw.c \
+	r_efrag.c \
+	r_edge.c \
+	r_misc.c \
+	r_main.c \
+	r_sky.c \
+	r_sprite.c \
+	r_surf.c \
+	r_part.c \
+	r_vars.c \
+	screen.c \
+	sbar.c \
+	sv_main.c \
+	sv_phys.c \
+	sv_move.c \
+	sv_user.c \
+	zone.c	\
+	view.c	\
+	wad.c \
+	world.c \
 	\
-	$(BUILDDIR)/glquake/gl_draw.o \
-	$(BUILDDIR)/glquake/gl_mesh.o \
-	$(BUILDDIR)/glquake/gl_model.o \
-	$(BUILDDIR)/glquake/gl_refrag.o \
-	$(BUILDDIR)/glquake/gl_rlight.o \
-	$(BUILDDIR)/glquake/gl_rmain.o \
-	$(BUILDDIR)/glquake/gl_rmisc.o \
-	$(BUILDDIR)/glquake/gl_rsurf.o \
-	$(BUILDDIR)/glquake/gl_screen.o \
-	$(BUILDDIR)/glquake/gl_test.o \
-	$(BUILDDIR)/glquake/gl_warp.o \
+	cd_null.c \
+	sys_sdl.c \
+	vid_sdl.c \
+	snd_null.c
+# cd_linux.c \ # sys_linux.c \ # vid_x.c \ # snd_null.c # snd_dma.c snd_mem.c snd_mix.c snd_linux.c
+
+# Create targets for **all** c files for SOFT, but use only chosen ones
+SOFT_OBJS = $(patsubst %.c, $(BUILDDIR)/soft/%.o, $(SOFT_SRCS))
+$(BUILDDIR)/soft/%.o: %.c
+	$(CC) $(CFLAGS) $(XCFLAGS) -o $@ -c $<
+
+$(BUILDDIR)/bin/quake.soft: $(SOFT_OBJS)
+	$(CC) $(CFLAGS) -o $@ $(SOFT_OBJS) $(XLDFLAGS) $(LDFLAGS)
+
+#############################################################################
+# OpenGL Quake
+#############################################################################
+
+GL_SRCS = \
+	cl_demo.c \
+	cl_input.c \
+	cl_main.c \
+	cl_parse.c \
+	cl_tent.c \
+	chase.c \
+	cmd.c \
+	common.c \
+	console.c \
+	crc.c \
+	cvar.c \
 	\
-	$(BUILDDIR)/glquake/host.o \
-	$(BUILDDIR)/glquake/host_cmd.o \
-	$(BUILDDIR)/glquake/keys.o \
-	$(BUILDDIR)/glquake/menu.o \
-	$(BUILDDIR)/glquake/mathlib.o \
-	$(BUILDDIR)/glquake/net_dgrm.o \
-	$(BUILDDIR)/glquake/net_loop.o \
-	$(BUILDDIR)/glquake/net_main.o \
-	$(BUILDDIR)/glquake/net_vcr.o \
-	$(BUILDDIR)/glquake/net_udp.o \
-	$(BUILDDIR)/glquake/net_bsd.o \
-	$(BUILDDIR)/glquake/pr_cmds.o \
-	$(BUILDDIR)/glquake/pr_edict.o \
-	$(BUILDDIR)/glquake/pr_exec.o \
-	$(BUILDDIR)/glquake/r_part.o \
-	$(BUILDDIR)/glquake/sbar.o \
-	$(BUILDDIR)/glquake/sv_main.o \
-	$(BUILDDIR)/glquake/sv_phys.o \
-	$(BUILDDIR)/glquake/sv_move.o \
-	$(BUILDDIR)/glquake/sv_user.o \
-	$(BUILDDIR)/glquake/zone.o	\
-	$(BUILDDIR)/glquake/view.o	\
-	$(BUILDDIR)/glquake/wad.o \
-	$(BUILDDIR)/glquake/world.o \
-	$(BUILDDIR)/glquake/cd_linux.o \
-	$(BUILDDIR)/glquake/sys_linux.o \
-	$(BUILDDIR)/glquake/snd_dma.o \
-	$(BUILDDIR)/glquake/snd_mem.o \
-	$(BUILDDIR)/glquake/snd_mix.o \
-	$(BUILDDIR)/glquake/snd_linux.o
+	gl_draw.c \
+	gl_mesh.c \
+	gl_model.c \
+	gl_refrag.c \
+	gl_rlight.c \
+	gl_rmain.c \
+	gl_rmisc.c \
+	gl_rsurf.c \
+	gl_screen.c \
+	gl_test.c \
+	gl_warp.c \
+	\
+	host.c \
+	host_cmd.c \
+	keys.c \
+	menu.c \
+	mathlib.c \
+	net_dgrm.c \
+	net_loop.c \
+	net_main.c \
+	net_vcr.c \
+	net_udp.c \
+	net_bsd.c \
+	pr_cmds.c \
+	pr_edict.c \
+	pr_exec.c \
+	r_part.c \
+	sbar.c \
+	sv_main.c \
+	sv_phys.c \
+	sv_move.c \
+	sv_user.c \
+	zone.c	\
+	view.c	\
+	wad.c \
+	world.c \
+	cd_linux.c \
+	sys_linux.c \
+	snd_dma.c \
+	snd_mem.c \
+	snd_mix.c \
+	snd_linux.c
+
+GL_OBJS = $(patsubst %.c, $(BUILDDIR)/glquake/%.o, $(GL_SRCS))
 
 GLSVGA_OBJS=$(BUILDDIR)/glquake/gl_vidlinux.o
 
 GLX_OBJS=$(BUILDDIR)/glquake/gl_vidlinuxglx.o
 
-$(BUILDDIR)/bin/glquake : $(GLQUAKE_OBJS) $(GLSVGA_OBJS)
-	$(CC) $(CFLAGS) -o $@ $(GLQUAKE_OBJS) $(GLSVGA_OBJS) $(MESAGLLDFLAGS) $(SVGALDFLAGS) $(LDFLAGS)
+$(BUILDDIR)/glquake/%.o: %.c
+	$(CC) $(CFLAGS) $(GLCFLAGS) -o $@ -c $<
 
-$(BUILDDIR)/bin/glquake.glx : $(GLQUAKE_OBJS) $(GLX_OBJS)
-	$(CC) $(CFLAGS) -o $@ $(GLQUAKE_OBJS) $(GLX_OBJS) $(GLLDFLAGS) $(LDFLAGS)
+$(BUILDDIR)/bin/glquake : $(GL_OBJS) $(GLSVGA_OBJS)
+	$(CC) $(CFLAGS) -o $@ $(GL_OBJS) $(GLSVGA_OBJS) $(MESAGLLDFLAGS) $(SVGALDFLAGS) $(LDFLAGS)
 
-$(BUILDDIR)/glquake/cl_demo.o :      $(MOUNT_DIR)/cl_demo.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/cl_input.o :     $(MOUNT_DIR)/cl_input.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/cl_main.o :      $(MOUNT_DIR)/cl_main.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/cl_parse.o :     $(MOUNT_DIR)/cl_parse.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/cl_tent.o :      $(MOUNT_DIR)/cl_tent.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/chase.o :        $(MOUNT_DIR)/chase.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/cmd.o :          $(MOUNT_DIR)/cmd.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/common.o :       $(MOUNT_DIR)/common.c
-	$(DO_GL_DEBUG_CC)
-
-$(BUILDDIR)/glquake/console.o :      $(MOUNT_DIR)/console.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/crc.o :          $(MOUNT_DIR)/crc.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/cvar.o :         $(MOUNT_DIR)/cvar.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_draw.o :      $(MOUNT_DIR)/gl_draw.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_mesh.o :      $(MOUNT_DIR)/gl_mesh.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_model.o :     $(MOUNT_DIR)/gl_model.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_refrag.o :    $(MOUNT_DIR)/gl_refrag.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_rlight.o :    $(MOUNT_DIR)/gl_rlight.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_rmain.o :     $(MOUNT_DIR)/gl_rmain.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_rmisc.o :     $(MOUNT_DIR)/gl_rmisc.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_rsurf.o :     $(MOUNT_DIR)/gl_rsurf.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_screen.o :    $(MOUNT_DIR)/gl_screen.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_test.o :      $(MOUNT_DIR)/gl_test.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_vidlinux.o :  $(MOUNT_DIR)/gl_vidlinux.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_vidlinuxglx.o :  $(MOUNT_DIR)/gl_vidlinuxglx.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/gl_warp.o :      $(MOUNT_DIR)/gl_warp.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/host.o :         $(MOUNT_DIR)/host.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/host_cmd.o :     $(MOUNT_DIR)/host_cmd.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/keys.o :         $(MOUNT_DIR)/keys.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/menu.o :         $(MOUNT_DIR)/menu.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/mathlib.o :      $(MOUNT_DIR)/mathlib.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/net_dgrm.o :     $(MOUNT_DIR)/net_dgrm.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/net_loop.o :     $(MOUNT_DIR)/net_loop.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/net_main.o :     $(MOUNT_DIR)/net_main.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/net_vcr.o :      $(MOUNT_DIR)/net_vcr.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/net_udp.o :      $(MOUNT_DIR)/net_udp.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/net_bsd.o :      $(MOUNT_DIR)/net_bsd.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/pr_cmds.o :      $(MOUNT_DIR)/pr_cmds.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/pr_edict.o :     $(MOUNT_DIR)/pr_edict.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/pr_exec.o :      $(MOUNT_DIR)/pr_exec.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/r_part.o :       $(MOUNT_DIR)/r_part.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/sbar.o :         $(MOUNT_DIR)/sbar.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/sv_main.o :      $(MOUNT_DIR)/sv_main.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/sv_phys.o :      $(MOUNT_DIR)/sv_phys.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/sv_move.o :      $(MOUNT_DIR)/sv_move.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/sv_user.o :      $(MOUNT_DIR)/sv_user.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/zone.o	:        $(MOUNT_DIR)/zone.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/view.o	:        $(MOUNT_DIR)/view.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/wad.o :          $(MOUNT_DIR)/wad.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/world.o :        $(MOUNT_DIR)/world.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/cd_linux.o :     $(MOUNT_DIR)/cd_linux.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/sys_linux.o :    $(MOUNT_DIR)/sys_linux.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/snd_dma.o :      $(MOUNT_DIR)/snd_dma.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/snd_mem.o :      $(MOUNT_DIR)/snd_mem.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/snd_mix.o :      $(MOUNT_DIR)/snd_mix.c
-	$(DO_GL_CC)
-
-$(BUILDDIR)/glquake/snd_linux.o :    $(MOUNT_DIR)/snd_linux.c
-	$(DO_GL_CC)
+$(BUILDDIR)/bin/glquake.glx : $(GL_OBJS) $(GLX_OBJS)
+	$(CC) $(CFLAGS) -o $@ $(GL_OBJS) $(GLX_OBJS) $(GLLDFLAGS) $(LDFLAGS)
 
 clean: clean-debug clean-release
 	rm -f squake.spec glquake.spec quake.x11.spec
@@ -617,6 +239,4 @@ clean-release:
 	$(MAKE) clean2 BUILDDIR=$(BUILD_RELEASE_DIR) CFLAGS="$(DEBUG_CFLAGS)"
 
 clean2:
-	-rm -f $(SQUAKE_OBJS) $(X11_OBJS) $(GLQUAKE_OBJS) $(GLSVGA_OBJS) \
-		$(GLX_OBJS)
-
+	-rm -f $(SOFT_OBJS) $(GL_OBJS) $(GLSVGA_OBJS) $(GLX_OBJS)
