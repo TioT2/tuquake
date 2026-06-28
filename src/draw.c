@@ -538,58 +538,66 @@ Draw_ConsoleBackground
 */
 void Draw_ConsoleBackground (int lines)
 {
-	int				x, y, v;
 	byte			*src, *dest;
 	unsigned short	*pusdest;
-	int				f, fstep;
-	qpic_t			*conback;
 	char			ver[100];
 
-	conback = Draw_CachePic ("gfx/conback.lmp");
+	qpic_t *conback = Draw_CachePic ("gfx/conback.lmp");
 
 // hack the version number directly into the pic
 #ifdef _WIN32
-	sprintf (ver, "(WinQuake) %4.2f", (float)VERSION);
+	snprintf (ver, sizeof (ver), "(WinQuake) %4.2f", (float)VERSION);
 	dest = conback->data + 320*186 + 320 - 11 - 8*strlen(ver);
 #elif defined(X11)
-	sprintf (ver, "(X11 Quake %2.2f) %4.2f", (float)X11_VERSION, (float)VERSION);
+	snprintf (ver, sizeof (ver), "(X11 Quake %2.2f) %4.2f", (float)X11_VERSION, (float)VERSION);
 	dest = conback->data + 320*186 + 320 - 11 - 8*strlen(ver);
 #elif defined(__linux__)
-	sprintf (ver, "(Linux Quake %2.2f) %4.2f", (float)LINUX_VERSION, (float)VERSION);
+	snprintf (ver, sizeof (ver), "(Linux Quake %2.2f) %4.2f", (float)LINUX_VERSION, (float)VERSION);
 	dest = conback->data + 320*186 + 320 - 11 - 8*strlen(ver);
 #else
 	dest = conback->data + 320 - 43 + 320*186;
-	sprintf (ver, "%4.2f", VERSION);
+	snprintf (ver, sizeof (ver), "%4.2f", VERSION);
 #endif
 
-	for (x=0 ; x<strlen(ver) ; x++)
-		Draw_CharToConback (ver[x], dest+(x<<3));
+	for (int x = 0; x < strlen(ver); x++)
+		Draw_CharToConback (ver[x], dest + (x << 3));
 	
 // draw the pic
 	if (r_pixbytes == 1)
 	{
 		dest = vid.conbuffer;
 
-		for (y=0 ; y<lines ; y++, dest += vid.conrowbytes)
+		for (int y = 0; y < lines; y++, dest += vid.conrowbytes)
 		{
-			v = (vid.conheight - lines + y)*200/vid.conheight;
-			src = conback->data + v*320;
+			int v = (vid.conheight - lines + y) * 200 / vid.conheight;
+			uint8_t *src = conback->data + v * 320;
+
 			if (vid.conwidth == 320)
 				memcpy (dest, src, vid.conwidth);
 			else
 			{
-				f = 0;
-				fstep = 320*0x10000/vid.conwidth;
-				for (x=0 ; x<vid.conwidth ; x+=4)
+				int f = 0;
+				int fstep = 320 * 0x10000 / vid.conwidth;
+
+				// Make loop unrolling work for *all* values
+				int x = 0;
+				int n = vid.conwidth / 8 * 8;
+				while (x < n)
 				{
-					dest[x] = src[f>>16];
-					f += fstep;
-					dest[x+1] = src[f>>16];
-					f += fstep;
-					dest[x+2] = src[f>>16];
-					f += fstep;
-					dest[x+3] = src[f>>16];
-					f += fstep;
+					dest[x + 0] = src[f >> 16]; f += fstep;
+					dest[x + 1] = src[f >> 16]; f += fstep;
+					dest[x + 2] = src[f >> 16]; f += fstep;
+					dest[x + 3] = src[f >> 16]; f += fstep;
+					dest[x + 4] = src[f >> 16]; f += fstep;
+					dest[x + 5] = src[f >> 16]; f += fstep;
+					dest[x + 6] = src[f >> 16]; f += fstep;
+					dest[x + 7] = src[f >> 16]; f += fstep;
+					x += 8;
+				}
+				while (x < vid.conwidth)
+				{
+					dest[x] = src[f >> 16]; f += fstep;
+					x++;
 				}
 			}
 		}
@@ -598,24 +606,31 @@ void Draw_ConsoleBackground (int lines)
 	{
 		pusdest = (unsigned short *)vid.conbuffer;
 
-		for (y=0 ; y<lines ; y++, pusdest += (vid.conrowbytes >> 1))
+		for (int y=0 ; y<lines ; y++, pusdest += (vid.conrowbytes >> 1))
 		{
 		// FIXME: pre-expand to native format?
 		// FIXME: does the endian switching go away in production?
-			v = (vid.conheight - lines + y)*200/vid.conheight;
-			src = conback->data + v*320;
-			f = 0;
-			fstep = 320*0x10000/vid.conwidth;
-			for (x=0 ; x<vid.conwidth ; x+=4)
+			int v = (vid.conheight - lines + y) * 200 / vid.conheight;
+			src = conback->data + v * 320;
+			int f = 0;
+			int fstep = 320 * 0x10000 / vid.conwidth;
+
+			int x = 0;
+			int n = vid.conwidth / 8 * 8;
+			for (; x < n; x += 8)
 			{
-				pusdest[x] = d_8to16table[src[f>>16]];
-				f += fstep;
-				pusdest[x+1] = d_8to16table[src[f>>16]];
-				f += fstep;
-				pusdest[x+2] = d_8to16table[src[f>>16]];
-				f += fstep;
-				pusdest[x+3] = d_8to16table[src[f>>16]];
-				f += fstep;
+				pusdest[x + 0] = d_8to16table[src[f >> 16]]; f += fstep;
+				pusdest[x + 1] = d_8to16table[src[f >> 16]]; f += fstep;
+				pusdest[x + 2] = d_8to16table[src[f >> 16]]; f += fstep;
+				pusdest[x + 3] = d_8to16table[src[f >> 16]]; f += fstep;
+				pusdest[x + 4] = d_8to16table[src[f >> 16]]; f += fstep;
+				pusdest[x + 5] = d_8to16table[src[f >> 16]]; f += fstep;
+				pusdest[x + 6] = d_8to16table[src[f >> 16]]; f += fstep;
+				pusdest[x + 7] = d_8to16table[src[f >> 16]]; f += fstep;
+			}
+			for (; x < vid.conwidth; x++)
+			{
+				pusdest[x + 0] = d_8to16table[src[f >> 16]]; f += fstep;
 			}
 		}
 	}

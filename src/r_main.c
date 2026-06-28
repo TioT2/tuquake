@@ -1028,8 +1028,8 @@ void R_RenderView (void)
 	int		delta;
 	
 	delta = (byte *)&dummy - r_stack_start;
-	if (delta < -10000 || delta > 10000)
-		Sys_Error ("R_RenderView: called without enough stack");
+	// if (delta < -10000 || delta > 10000)
+	// 	Sys_Error ("R_RenderView: called without enough stack");
 
 	if ( Hunk_LowMark() & 3 )
 		Sys_Error ("Hunk is missaligned");

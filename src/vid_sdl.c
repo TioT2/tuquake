@@ -25,9 +25,26 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 #include "d_local.h"
 
+/// Allocate using global memory allocator
+void * GM_Alloc (size_t count, bool zeroed) {
+	void *ptr = zeroed
+		? calloc (count, 1)
+		: malloc (count);
+
+	if (!ptr)
+		Sys_Error ("GM_Alloc: Failed global allocation of %zu %sbytes\n", count, zeroed ? "zeroed " : "");
+
+	return ptr;
+}
+
+/// Free global-allocated memory
+void GM_Free (void *ptr) {
+	free (ptr);
+}
+
 extern viddef_t vid; // global video state
 unsigned short d_8to16table[256];
-unsigned	d_8to24table[256];
+unsigned d_8to24table[256];
 void (*vid_menudrawfn)(void);
 void (*vid_menukeyfn)(int key);
 
@@ -37,57 +54,39 @@ typedef struct
 	SDL_Palette *palette;
 	uint8_t * color_buffer_data;
 	int16_t * depth_buffer_data;
-	long high_hunk_mark;
+	void * cache_data;
 
 	/// Main window
 	SDL_Window *window;
 
 	struct {
-		/// Mouse initialization flag
+		/// Mouse initialization bitflag
 		bool mouse_init : 1;
 	};
 } sdlctx_t;
 
 static sdlctx_t sdl = {};
 
-static size_t AlignSize (size_t v) {
-	return (v + 15) / 16 * 16;
-}
-
 /// Resize vid buffer to certain dimensions
-static bool ResizeBuffers (uint32_t width, uint32_t height)
+static void ResizeBuffers (uint32_t width, uint32_t height)
 {
-	printf ("RESIZE TO %dx%d HIGHMARK: %X\n", width, height, sdl.high_hunk_mark);
-
-	// Deallocate current buffers if needed
-	if (sdl.color_buffer_data != NULL || sdl.depth_buffer_data != NULL)
+	// Deallocate current buffers if they're non-null
+	if (sdl.color_buffer_data != NULL || sdl.depth_buffer_data != NULL || sdl.cache_data != NULL)
 	{
-		printf ("DEALLOC\n");
 		D_FlushCaches ();
-		Hunk_FreeToHighMark (sdl.high_hunk_mark);
-		sdl.color_buffer_data = NULL;
-		sdl.depth_buffer_data = NULL;
+		GM_Free (sdl.color_buffer_data);
+		GM_Free (sdl.depth_buffer_data);
+		GM_Free (sdl.cache_data);
 	}
 
-	size_t depth_buffer_size = AlignSize (sizeof (*sdl.depth_buffer_data) * width * height);
-	size_t color_buffer_size = AlignSize (sizeof (*sdl.color_buffer_data) * width * height);
-	size_t cache_size = AlignSize (D_SurfaceCacheForRes (width, height));
-
-	sdl.high_hunk_mark = Hunk_HighMark ();
-	uint8_t *buffers = Hunk_HighAllocName (color_buffer_size + depth_buffer_size + cache_size, "video");
-	if (buffers == NULL)
-	{
-		printf ("FAIL\n");
-		return false;
-	}
-
-	printf ("SUCCESS\n");
+	size_t cache_size = D_SurfaceCacheForRes (width, height);
 
 	// So color experimentally determined that renderer writes after (rowbytes * height) color block
 	// Or some surface cache variables are not cleaned up during rendering
 	// uugh...
-	sdl.color_buffer_data = (uint8_t *) (buffers);
-	sdl.depth_buffer_data = (int16_t *) (buffers + color_buffer_size);
+	sdl.color_buffer_data = GM_Alloc (sizeof (*sdl.color_buffer_data) * width * height, true);
+	sdl.depth_buffer_data = GM_Alloc (sizeof (*sdl.depth_buffer_data) * width * height, true);
+	sdl.cache_data        = GM_Alloc (cache_size, true);
 
 	// Configure size and aspect
 
@@ -101,10 +100,8 @@ static bool ResizeBuffers (uint32_t width, uint32_t height)
 	vid.recalc_refdef = 1;
 	Con_CheckResize ();
 
-	D_InitCaches (buffers + depth_buffer_size + color_buffer_size, cache_size);
+	D_InitCaches (sdl.cache_data, cache_size);
 	d_pzbuffer = sdl.depth_buffer_data;
-
-	return true;
 }
 
 void VID_SetPalette (unsigned char *palette)
@@ -135,7 +132,7 @@ void VID_Init (unsigned char *palette)
 	VID_SetPalette (palette);
 
 	// Create window
-	sdl.window = SDL_CreateWindow ("TUQUAKE", init_width, init_height, 0);
+	sdl.window = SDL_CreateWindow ("TUQUAKE", init_width, init_height, SDL_WINDOW_RESIZABLE);
 
 	// Configured locally
 	vid.colormap = host_colormap;
@@ -144,8 +141,7 @@ void VID_Init (unsigned char *palette)
 	vid.maxwarpheight = WARP_HEIGHT;
 	vid.numpages = 1;
 
-	if (!ResizeBuffers (init_width, init_height))
-		Sys_Error ("Cannot initialize color and depth buffers\n");
+	ResizeBuffers (init_width, init_height);
 }
 
 void VID_Shutdown (void)
@@ -216,6 +212,8 @@ static int TranslateSdlMouseButton (uint8_t button)
 	case 1: return K_MOUSE2;
 	case 2: return K_MOUSE3;
 	}
+
+	return 0;
 }
 
 /// Translate SDL keycode to key
@@ -303,8 +301,6 @@ static int TranslateSdlKey (SDL_Keycode key)
 // // normal keys should be passed as lowercased ascii
 	default: return 0;
 	}
-	// Undefined key
-	return 0;
 }
 
 void Sys_SendKeyEvents (void)

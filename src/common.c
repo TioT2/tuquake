@@ -855,23 +855,21 @@ COM_FileBase
 */
 void COM_FileBase (char *in, char *out)
 {
-	char *s, *s2;
-	
-	s = in + strlen(in) - 1;
-	
+	char *s = in + strlen(in) - 1;
 	while (s != in && *s != '.')
 		s--;
+
+	char *s2 = s;
+	while (s2 != in && *s2 != '/')
+		s2--;
 	
-	for (s2 = s ; *s2 && *s2 != '/' ; s2--)
-	;
-	
-	if (s-s2 < 2)
-		strcpy (out,"?model?");
+	if (s - s2 < 2)
+		strcpy (out, "?model?");
 	else
 	{
 		s--;
-		strncpy (out,s2+1, s-s2);
-		out[s-s2] = 0;
+		strncpy (out, s2 + 1, s - s2);
+		out[s - s2] = '\0';
 	}
 }
 

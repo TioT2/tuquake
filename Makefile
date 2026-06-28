@@ -7,37 +7,27 @@
 #
 
 BASEVERSION=1.09
-VERSION=$(BASEVERSION)$(GLIBC)
+VERSION=$(BASEVERSION)
 
-ifneq (,$(findstring libc6,$(shell if [ -e /lib/libc.so.6 ];then echo libc6;fi)))
-GLIBC=-glibc
-else
-GLIBC=
-endif
+ARCH=$(shell uname -m)
 
-ifneq (,$(findstring alpha,$(shell uname -m)))
-ARCH=axp
-else
-ARCH=i386
-endif
-NOARCH=noarch
+BUILD_DIR=build
+BUILD_DEBUG_DIR=$(BUILD_DIR)/debug_$(ARCH)
+BUILD_RELEASE_DIR=$(BUILD_DIR)/release_$(ARCH)
+
+CC=clang
+
+BASE_CFLAGS=-std=c23 -Wno-trigraphs -MMD
+RELEASE_CFLAGS=$(BASE_CFLAGS) -g -O3 -ffast-math
+DEBUG_CFLAGS=$(BASE_CFLAGS) -g -fsanitize=address -fsanitize=leak -fno-omit-frame-pointer -fno-optimize-sibling-calls
 
 MESA_DIR=/usr/local/src/Mesa-2.6
 
-BUILD_DEBUG_DIR=debug$(ARCH)$(GLIBC)
-BUILD_RELEASE_DIR=release$(ARCH)$(GLIBC)
-
-CC=gcc
-
-BASE_CFLAGS=-std=c23 -Wno-trigraphs -MMD
-RELEASE_CFLAGS=$(BASE_CFLAGS) -g -mpentiumpro -O6 -ffast-math -funroll-loops \
-	-fomit-frame-pointer -fexpensive-optimizations
-DEBUG_CFLAGS=$(BASE_CFLAGS) -g
 LDFLAGS=-lm
 SVGALDFLAGS=-lvga
 
-XLDFLAGS=$(shell pkg-config --libs sdl3)
-XCFLAGS=$(shell pkg-config --cflags sdl3)
+SOFT_LDFLAGS=$(shell pkg-config --libs sdl3)
+SOFT_CFLAGS=$(shell pkg-config --cflags sdl3)
 
 MESAGLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -L$(MESA_DIR)/lib -lMesaGL -lglide2x -lX11 -lXext -ldl
 GLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -lGL -lX11 -lXext -ldl -lXxf86dga -lXxf86vm -lm
@@ -53,14 +43,16 @@ TARGETS=$(BUILDDIR)/bin/quake.soft
 # $(BUILDDIR)/bin/glquake.glx
 
 build_debug:
-	@-mkdir $(BUILD_DEBUG_DIR) \
+	@-mkdir $(BUILD_DIR) \
+		$(BUILD_DEBUG_DIR) \
 		$(BUILD_DEBUG_DIR)/bin \
 		$(BUILD_DEBUG_DIR)/glquake \
 		$(BUILD_DEBUG_DIR)/soft
 	$(MAKE) targets BUILDDIR=$(BUILD_DEBUG_DIR) CFLAGS="$(DEBUG_CFLAGS)"
 
 build_release:
-	@-mkdir $(BUILD_RELEASE_DIR) \
+	@-mkdir $(BUILD_DIR) \
+		$(BUILD_RELEASE_DIR) \
 		$(BUILD_RELEASE_DIR)/bin \
 		$(BUILD_RELEASE_DIR)/glquake \
 		$(BUILD_RELEASE_DIR)/soft
@@ -74,7 +66,7 @@ targets: $(TARGETS)
 #############################################################################
 
 # Software-rendered quake source files
-SOFT_SRCS = \
+SOFT_SRCNAMES = \
 	cl_demo.c \
 	cl_input.c \
 	cl_main.c \
@@ -148,24 +140,24 @@ SOFT_SRCS = \
 	snd_null.c
 # cd_linux.c \ # sys_linux.c \ # vid_x.c \ # snd_null.c # snd_dma.c snd_mem.c snd_mix.c snd_linux.c
 
-
+SOFT_SRCS=$(patsubst %.c, src/%.c, $(SOFT_SRCNAMES))
 # Create targets for **all** c files for SOFT, but use only chosen ones
-SOFT_OBJS = $(patsubst %.c, $(BUILDDIR)/soft/%.o, $(SOFT_SRCS))
+SOFT_OBJS = $(patsubst %.c, $(BUILDDIR)/soft/%.o, $(SOFT_SRCNAMES))
 SOFT_DEPS = $(SOFT_OBJS:.o=.d)
 
 -include $(SOFT_DEPS)
 
-$(BUILDDIR)/soft/%.o: %.c
-	$(CC) $(CFLAGS) $(XCFLAGS) -o $@ -c $<
+$(BUILDDIR)/soft/%.o: src/%.c
+	$(CC) $(CFLAGS) $(SOFT_CFLAGS) -o $@ -c $<
 
 $(BUILDDIR)/bin/quake.soft: $(SOFT_OBJS)
-	$(CC) $(CFLAGS) -o $@ $(SOFT_OBJS) $(XLDFLAGS) $(LDFLAGS)
+	$(CC) $(CFLAGS) -o $@ $(SOFT_OBJS) $(SOFT_LDFLAGS) $(LDFLAGS)
 
 #############################################################################
 # OpenGL Quake
 #############################################################################
 
-GL_SRCS = \
+GL_SRCNAMES = \
 	cl_demo.c \
 	cl_input.c \
 	cl_main.c \
@@ -221,13 +213,15 @@ GL_SRCS = \
 	snd_mix.c \
 	snd_linux.c
 
-GL_OBJS = $(patsubst %.c, $(BUILDDIR)/glquake/%.o, $(GL_SRCS))
+GL_SRCS = $(patsubst %.c, src/%.c, $(GL_SRCNAMES))
+
+GL_OBJS = $(patsubst %.c, $(BUILDDIR)/glquake/%.o, $(GL_SRCNAMES))
 
 GLSVGA_OBJS=$(BUILDDIR)/glquake/gl_vidlinux.o
 
 GLX_OBJS=$(BUILDDIR)/glquake/gl_vidlinuxglx.o
 
-$(BUILDDIR)/glquake/%.o: %.c
+$(BUILDDIR)/glquake/%.o: src/%.c
 	$(CC) $(CFLAGS) $(GLCFLAGS) -o $@ -c $<
 
 $(BUILDDIR)/bin/glquake : $(GL_OBJS) $(GLSVGA_OBJS)
