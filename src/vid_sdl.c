@@ -334,6 +334,7 @@ void Sys_SendKeyEvents (void)
 			break;
 
 		case SDL_EVENT_WINDOW_RESIZED:
+			// Or do resize somewhere in other place?
 			ResizeBuffers (event.window.data1, event.window.data2);
 			break;
 		}

@@ -43,7 +43,6 @@ char *PF_VarString (int	first)
 	return out;
 }
 
-
 /*
 =================
 PF_errror
@@ -60,8 +59,7 @@ void PF_error (void)
 	edict_t	*ed;
 	
 	s = PF_VarString(0);
-	Con_Printf ("======SERVER ERROR in %s:\n%s\n"
-	,pr_strings + pr_xfunction->s_name,s);
+	Con_Printf ("======SERVER ERROR in %s:\n%s\n", PR_GetString (pr_xfunction->s_name), s);
 	ed = PROG_TO_EDICT(pr_global_struct->self);
 	ED_Print (ed);
 
@@ -84,8 +82,7 @@ void PF_objerror (void)
 	edict_t	*ed;
 	
 	s = PF_VarString(0);
-	Con_Printf ("======OBJECT ERROR in %s:\n%s\n"
-	,pr_strings + pr_xfunction->s_name,s);
+	Con_Printf ("======OBJECT ERROR in %s:\n%s\n", PR_GetString(pr_xfunction->s_name), s);
 	ed = PROG_TO_EDICT(pr_global_struct->self);
 	ED_Print (ed);
 	ED_Free (ed);
@@ -233,13 +230,12 @@ setmodel(entity, model)
 */
 void PF_setmodel (void)
 {
-	edict_t	*e;
-	char	*m, **check;
+	char	**check;
 	model_t	*mod;
 	int		i;
 
-	e = G_EDICT(OFS_PARM0);
-	m = G_STRING(OFS_PARM1);
+	edict_t *e = G_EDICT(OFS_PARM0);
+	const char *m = G_STRING(OFS_PARM1);
 
 // check to see if model was properly precached
 	for (i=0, check = sv.model_precache ; *check ; i++, check++)
@@ -250,10 +246,12 @@ void PF_setmodel (void)
 		PR_RunError ("no precache: %s\n", m);
 		
 
-	e->v.model = m - pr_strings;
+	// Not here, it's completely correct here because *m* is from pr_strings.
+	e->v.model = PR_FindString (m);
+
 	e->v.modelindex = i; //SV_ModelIndex (m);
 
-	mod = sv.models[ (int)e->v.modelindex];  // Mod_ForName (m, true);
+	mod = sv.models [(int)e->v.modelindex];  // Mod_ForName (m, true);
 	
 	if (mod)
 		SetMinMaxSize (e, mod->mins, mod->maxs, true);
@@ -506,7 +504,7 @@ PF_ambientsound
 void PF_ambientsound (void)
 {
 	char		**check;
-	char		*samp;
+	const char	*samp;
 	float		*pos;
 	float 		vol, attenuation;
 	int			i, soundnum;
@@ -557,7 +555,7 @@ Larger attenuations will drop off.
 */
 void PF_sound (void)
 {
-	char		*sample;
+	const char	*sample;
 	int			channel;
 	edict_t		*entity;
 	int 		volume;
@@ -803,16 +801,12 @@ stuffcmd (clientent, value)
 */
 void PF_stuffcmd (void)
 {
-	int		entnum;
-	char	*str;
-	client_t	*old;
-	
-	entnum = G_EDICTNUM(OFS_PARM0);
+	int entnum = G_EDICTNUM(OFS_PARM0);
 	if (entnum < 1 || entnum > svs.maxclients)
 		PR_RunError ("Parm 0 not a client");
-	str = G_STRING(OFS_PARM1);	
+	const char *str = G_STRING(OFS_PARM1);	
 	
-	old = host_client;
+	client_t *old = host_client;
 	host_client = &svs.clients[entnum-1];
 	Host_ClientCommands ("%s", str);
 	host_client = old;
@@ -829,9 +823,7 @@ localcmd (string)
 */
 void PF_localcmd (void)
 {
-	char	*str;
-	
-	str = G_STRING(OFS_PARM0);	
+	const char *str = G_STRING(OFS_PARM0);	
 	Cbuf_AddText (str);
 }
 
@@ -844,7 +836,7 @@ float cvar (string)
 */
 void PF_cvar (void)
 {
-	char	*str;
+	const char	*str;
 	
 	str = G_STRING(OFS_PARM0);
 	
@@ -920,7 +912,20 @@ void PF_dprint (void)
 	Con_DPrintf ("%s",PF_VarString(0));
 }
 
-char	pr_string_temp[128];
+char pr_string_temp[128];
+
+// // Id of the PR_TempString
+// int  pr_string_temp_id;
+
+// Get id of the temp string
+static int PR_TempStringId(void) {
+	static int id = 0;
+
+	if (id == 0)
+		id = PR_FindString (pr_string_temp);
+
+	return id;
+}
 
 void PF_ftos (void)
 {
@@ -931,7 +936,8 @@ void PF_ftos (void)
 		sprintf (pr_string_temp, "%d",(int)v);
 	else
 		sprintf (pr_string_temp, "%5.1f",v);
-	G_INT(OFS_RETURN) = pr_string_temp - pr_strings;
+
+	G_INT(OFS_RETURN) = PR_TempStringId ();
 }
 
 void PF_fabs (void)
@@ -944,14 +950,15 @@ void PF_fabs (void)
 void PF_vtos (void)
 {
 	sprintf (pr_string_temp, "'%5.1f %5.1f %5.1f'", G_VECTOR(OFS_PARM0)[0], G_VECTOR(OFS_PARM0)[1], G_VECTOR(OFS_PARM0)[2]);
-	G_INT(OFS_RETURN) = pr_string_temp - pr_strings;
+
+	G_INT(OFS_RETURN) = PR_TempStringId ();
 }
 
 #ifdef QUAKE2
 void PF_etos (void)
 {
 	sprintf (pr_string_temp, "entity %i", G_EDICTNUM(OFS_PARM0));
-	G_INT(OFS_RETURN) = pr_string_temp - pr_strings;
+	G_INT(OFS_RETURN) = PR_TempStringId ();
 }
 #endif
 
@@ -1579,7 +1586,7 @@ void PF_WriteEntity (void)
 
 //=============================================================================
 
-int SV_ModelIndex (char *name);
+int SV_ModelIndex (const char *name);
 
 void PF_makestatic (void)
 {
@@ -1590,7 +1597,7 @@ void PF_makestatic (void)
 
 	MSG_WriteByte (&sv.signon,svc_spawnstatic);
 
-	MSG_WriteByte (&sv.signon, SV_ModelIndex(pr_strings + ent->v.model));
+	MSG_WriteByte (&sv.signon, SV_ModelIndex(PR_GetString(ent->v.model)));
 
 	MSG_WriteByte (&sv.signon, ent->v.frame);
 	MSG_WriteByte (&sv.signon, ent->v.colormap);

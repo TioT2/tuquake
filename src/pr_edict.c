@@ -29,6 +29,13 @@ ddef_t			*pr_globaldefs;
 dstatement_t	*pr_statements;
 globalvars_t	*pr_global_struct;
 float			*pr_globals;			// same as pr_global_struct
+
+struct pr_set_strings_s {
+	const char **strings;
+	int length;
+	int capacity;
+} pr_set_strings;
+
 int				pr_edict_size;	// in bytes
 
 unsigned short		pr_crc;
@@ -96,7 +103,8 @@ edict_t *ED_Alloc (void)
 		// freeing and allocating, so relax the replacement policy
 		if (e->free && ( e->freetime < 2 || sv.time - e->freetime > 0.5 ) )
 		{
-			ED_ClearEdict (e);
+			// ED_ClearEdict (e);
+			memset (e, 0, pr_edict_size);
 			return e;
 		}
 	}
@@ -106,7 +114,8 @@ edict_t *ED_Alloc (void)
 		
 	sv.num_edicts++;
 	e = EDICT_NUM(i);
-	ED_ClearEdict (e);
+	memset (e, 0, pr_edict_size);
+	// ED_ClearEdict (e);
 
 	return e;
 }
@@ -191,7 +200,7 @@ ddef_t *ED_FindField (char *name)
 	for (i=0 ; i<progs->numfielddefs ; i++)
 	{
 		def = &pr_fielddefs[i];
-		if (!strcmp(pr_strings + def->s_name,name) )
+		if (!strcmp(PR_GetString(def->s_name), name))
 			return def;
 	}
 	return NULL;
@@ -211,7 +220,7 @@ ddef_t *ED_FindGlobal (char *name)
 	for (i=0 ; i<progs->numglobaldefs ; i++)
 	{
 		def = &pr_globaldefs[i];
-		if (!strcmp(pr_strings + def->s_name,name) )
+		if (!strcmp(PR_GetString(def->s_name), name))
 			return def;
 	}
 	return NULL;
@@ -223,7 +232,7 @@ ddef_t *ED_FindGlobal (char *name)
 ED_FindFunction
 ============
 */
-dfunction_t *ED_FindFunction (char *name)
+dfunction_t *ED_FindFunction (const char *name)
 {
 	dfunction_t		*func;
 	int				i;
@@ -231,7 +240,7 @@ dfunction_t *ED_FindFunction (char *name)
 	for (i=0 ; i<progs->numfunctions ; i++)
 	{
 		func = &pr_functions[i];
-		if (!strcmp(pr_strings + func->s_name,name) )
+		if (!strcmp(PR_GetString (func->s_name), name) )
 			return func;
 	}
 	return NULL;
@@ -269,6 +278,59 @@ Done:
 	return (eval_t *)((char *)&ed->v + def->ofs*4);
 }
 
+int PR_FindString (const char *string) {
+
+	// Search inside pr_strngs
+	if (string >= pr_strings && string <= pr_strings + progs->numstrings)
+		return string - pr_strings;
+
+	// Search inside already set strings
+	for (int i = 0; i < pr_set_strings.length; i++)
+		if (pr_set_strings.strings[i] == string)
+			return -i - 1;
+
+	// Fallback to adding new string
+
+	// Perform reallocation if needed
+	if (pr_set_strings.length + 1 > pr_set_strings.capacity) {
+		unsigned new_capacity = pr_set_strings.capacity == 0
+			? 32
+			: pr_set_strings.capacity * 2;
+		const char **new_strings = Z_Malloc (sizeof (const char *) * new_capacity);
+
+		// Copy old data
+		if (pr_set_strings.strings != NULL)
+		{
+			memcpy (
+				new_strings,
+				pr_set_strings.strings,
+				sizeof (const char *) * pr_set_strings.capacity
+			);
+			Z_Free (pr_set_strings.strings);
+		}
+
+		pr_set_strings.capacity = new_capacity;
+		pr_set_strings.strings = new_strings;
+	}
+
+	int id = -pr_set_strings.length - 1;
+	pr_set_strings.strings[pr_set_strings.length++] = string;
+	return id;
+}
+
+const char * PR_GetString (int id)
+{
+	if (id >= 0)
+		return pr_strings + id;
+
+	id = -id - 1;
+
+	if (id >= pr_set_strings.length)
+		Host_Error ("PR_GetString: %d is not index of set string", id);
+
+	return pr_set_strings.strings[id];
+}
+
 
 /*
 ============
@@ -288,18 +350,18 @@ char *PR_ValueString (etype_t type, eval_t *val)
 	switch (type)
 	{
 	case ev_string:
-		sprintf (line, "%s", pr_strings + val->string);
+		sprintf (line, "%s", PR_GetString (val->string));
 		break;
 	case ev_entity:	
 		sprintf (line, "entity %i", NUM_FOR_EDICT(PROG_TO_EDICT(val->edict)) );
 		break;
 	case ev_function:
 		f = pr_functions + val->function;
-		sprintf (line, "%s()", pr_strings + f->s_name);
+		sprintf (line, "%s()", PR_GetString (f->s_name));
 		break;
 	case ev_field:
 		def = ED_FieldAtOfs ( val->_int );
-		sprintf (line, ".%s", pr_strings + def->s_name);
+		sprintf (line, ".%s", PR_GetString (def->s_name));
 		break;
 	case ev_void:
 		sprintf (line, "void");
@@ -340,18 +402,18 @@ char *PR_UglyValueString (etype_t type, eval_t *val)
 	switch (type)
 	{
 	case ev_string:
-		sprintf (line, "%s", pr_strings + val->string);
+		sprintf (line, "%s", PR_GetString (val->string));
 		break;
 	case ev_entity:	
 		sprintf (line, "%i", NUM_FOR_EDICT(PROG_TO_EDICT(val->edict)));
 		break;
 	case ev_function:
 		f = pr_functions + val->function;
-		sprintf (line, "%s", pr_strings + f->s_name);
+		sprintf (line, "%s", PR_GetString (f->s_name));
 		break;
 	case ev_field:
 		def = ED_FieldAtOfs ( val->_int );
-		sprintf (line, "%s", pr_strings + def->s_name);
+		sprintf (line, "%s", PR_GetString (def->s_name));
 		break;
 	case ev_void:
 		sprintf (line, "void");
@@ -393,7 +455,7 @@ char *PR_GlobalString (int ofs)
 	else
 	{
 		s = PR_ValueString (def->type, val);
-		sprintf (line,"%i(%s)%s", ofs, pr_strings + def->s_name, s);
+		sprintf (line,"%i(%s)%s", ofs, PR_GetString (def->s_name), s);
 	}
 	
 	i = strlen(line);
@@ -414,7 +476,7 @@ char *PR_GlobalStringNoContents (int ofs)
 	if (!def)
 		sprintf (line,"%i(???)", ofs);
 	else
-		sprintf (line,"%i(%s)", ofs, pr_strings + def->s_name);
+		sprintf (line,"%i(%s)", ofs, PR_GetString (def->s_name));
 	
 	i = strlen(line);
 	for ( ; i<20 ; i++)
@@ -451,7 +513,7 @@ void ED_Print (edict_t *ed)
 	for (i=1 ; i<progs->numfielddefs ; i++)
 	{
 		d = &pr_fielddefs[i];
-		name = pr_strings + d->s_name;
+		name = PR_GetString (d->s_name);
 		if (name[strlen(name)-2] == '_')
 			continue;	// skip _x, _y, _z vars
 			
@@ -501,7 +563,7 @@ void ED_Write (FILE *f, edict_t *ed)
 	for (i=1 ; i<progs->numfielddefs ; i++)
 	{
 		d = &pr_fielddefs[i];
-		name = pr_strings + d->s_name;
+		name = PR_GetString (d->s_name);
 		if (name[strlen(name)-2] == '_')
 			continue;	// skip _x, _y, _z vars
 			
@@ -617,7 +679,7 @@ void ED_WriteGlobals (FILE *f)
 {
 	ddef_t		*def;
 	int			i;
-	char		*name;
+	const char		*name;
 	int			type;
 
 	fprintf (f,"{\n");
@@ -634,7 +696,7 @@ void ED_WriteGlobals (FILE *f)
 		&& type != ev_entity)
 			continue;
 
-		name = pr_strings + def->s_name;		
+		name = PR_GetString (def->s_name);
 		fprintf (f,"\"%s\" ", name);
 		fprintf (f,"\"%s\"\n", PR_UglyValueString(type, (eval_t *)&pr_globals[def->ofs]));		
 	}
@@ -684,13 +746,12 @@ void ED_ParseGlobals (char *data)
 
 //============================================================================
 
-
 /*
 =============
 ED_NewString
 =============
 */
-char *ED_NewString (char *string)
+string_t ED_NewString (char *string)
 {
 	char	*new, *new_p;
 	int		i,l;
@@ -713,7 +774,7 @@ char *ED_NewString (char *string)
 			*new_p++ = string[i];
 	}
 	
-	return new;
+	return PR_FindString (new);
 }
 
 
@@ -739,7 +800,7 @@ qboolean	ED_ParseEpair (void *base, ddef_t *key, char *s)
 	switch (key->type & ~DEF_SAVEGLOBAL)
 	{
 	case ev_string:
-		*(string_t *)d = ED_NewString (s) - pr_strings;
+		*(string_t *)d = ED_NewString (s);
 		break;
 		
 	case ev_float:
@@ -959,7 +1020,7 @@ void ED_LoadFromFile (char *data)
 		}
 
 	// look for the spawn function
-		func = ED_FindFunction ( pr_strings + ent->v.classname );
+		func = ED_FindFunction ( PR_GetString (ent->v.classname) );
 
 		if (!func)
 		{
@@ -1017,8 +1078,10 @@ void PR_LoadProgs (void)
 
 	pr_global_struct = (globalvars_t *)((byte *)progs + progs->ofs_globals);
 	pr_globals = (float *)pr_global_struct;
-	
-	pr_edict_size = progs->entityfields * 4 + sizeof (edict_t) - sizeof(entvars_t);
+
+	// Calculate size of pr_edict and ensure it's 8-byte-alignment
+	pr_edict_size = progs->entityfields * 4 + sizeof (edict_t) - sizeof (entvars_t);
+	pr_edict_size = (pr_edict_size + 7) / 8 * 8;
 	
 // byte swap the lumps
 	for (i=0 ; i<progs->numstatements ; i++)
@@ -1031,12 +1094,12 @@ void PR_LoadProgs (void)
 
 	for (i=0 ; i<progs->numfunctions; i++)
 	{
-	pr_functions[i].first_statement = LittleLong (pr_functions[i].first_statement);
-	pr_functions[i].parm_start = LittleLong (pr_functions[i].parm_start);
-	pr_functions[i].s_name = LittleLong (pr_functions[i].s_name);
-	pr_functions[i].s_file = LittleLong (pr_functions[i].s_file);
-	pr_functions[i].numparms = LittleLong (pr_functions[i].numparms);
-	pr_functions[i].locals = LittleLong (pr_functions[i].locals);
+		pr_functions[i].first_statement = LittleLong (pr_functions[i].first_statement);
+		pr_functions[i].parm_start = LittleLong (pr_functions[i].parm_start);
+		pr_functions[i].s_name = LittleLong (pr_functions[i].s_name);
+		pr_functions[i].s_file = LittleLong (pr_functions[i].s_file);
+		pr_functions[i].numparms = LittleLong (pr_functions[i].numparms);
+		pr_functions[i].locals = LittleLong (pr_functions[i].locals);
 	}	
 
 	for (i=0 ; i<progs->numglobaldefs ; i++)
@@ -1086,21 +1149,18 @@ void PR_Init (void)
 
 
 
-edict_t *EDICT_NUM(int n)
+edict_t *EDICT_NUM (int num)
 {
-	if (n < 0 || n >= sv.max_edicts)
-		Sys_Error ("EDICT_NUM: bad number %i", n);
-	return (edict_t *)((byte *)sv.edicts+ (n)*pr_edict_size);
+	if (num < 0 || num >= sv.max_edicts)
+		Sys_Error ("EDICT_NUM: bad number %i", num);
+	return (edict_t *) ((byte *) sv.edicts + num * pr_edict_size);
 }
 
-int NUM_FOR_EDICT(edict_t *e)
+int NUM_FOR_EDICT (edict_t *e)
 {
-	int		b;
+	int num = ((uint8_t *)e - (uint8_t *)sv.edicts) / pr_edict_size;
 	
-	b = (byte *)e - (byte *)sv.edicts;
-	b = b / pr_edict_size;
-	
-	if (b < 0 || b >= sv.num_edicts)
+	if (num < 0 || num >= sv.num_edicts)
 		Sys_Error ("NUM_FOR_EDICT: bad pointer");
-	return b;
+	return num;
 }

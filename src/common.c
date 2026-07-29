@@ -151,7 +151,7 @@ void Q_memset (void *dest, int fill, int count)
 			((byte *)dest)[i] = fill;
 }
 
-void Q_memcpy (void *dest, void *src, int count)
+void Q_memcpy (void *dest, const void *src, int count)
 {
 	int             i;
 	
@@ -159,11 +159,11 @@ void Q_memcpy (void *dest, void *src, int count)
 	{
 		count>>=2;
 		for (i=0 ; i<count ; i++)
-			((int *)dest)[i] = ((int *)src)[i];
+			((int *)dest)[i] = ((const int *)src)[i];
 	}
 	else
 		for (i=0 ; i<count ; i++)
-			((byte *)dest)[i] = ((byte *)src)[i];
+			((byte *)dest)[i] = ((const byte *)src)[i];
 }
 
 int Q_memcmp (void *m1, void *m2, int count)
@@ -196,7 +196,7 @@ void Q_strncpy (char *dest, char *src, int count)
 		*dest++ = 0;
 }
 
-int Q_strlen (char *str)
+int Q_strlen (const char *str)
 {
 	int             count;
 	
