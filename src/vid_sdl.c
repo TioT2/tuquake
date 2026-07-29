@@ -32,7 +32,7 @@ void * GM_Alloc (size_t count, bool zeroed) {
 		: malloc (count);
 
 	if (!ptr)
-		Sys_Error ("GM_Alloc: Failed global allocation of %zu %sbytes\n", count, zeroed ? "zeroed " : "");
+		Sys_Error ("GM_Alloc: Failed global allocation of %zu%s bytes\n", count, zeroed ? " zeroed" : "");
 
 	return ptr;
 }
@@ -95,7 +95,8 @@ static void ResizeBuffers (uint32_t width, uint32_t height)
 	vid.rowbytes = vid.conrowbytes = width;
 	vid.buffer   = vid.conbuffer   = sdl.color_buffer_data;
 
-	vid.aspect = (float)width / height;
+	// Magic formula from other vid_* implementations
+	vid.aspect = ((float)height / width) * (320.0f / 240.0f);
 
 	vid.recalc_refdef = 1;
 	Con_CheckResize ();
@@ -124,8 +125,8 @@ void VID_ShiftPalette (unsigned char *palette)
 void VID_Init (unsigned char *palette)
 {
 	// Initial frame dimensions
-	const int init_width = 800;
-	const int init_height = 600;
+	constexpr int init_width = 800;
+	constexpr int init_height = 600;
 
 	// Initialize palette
 	sdl.palette = SDL_CreatePalette (256);
@@ -179,7 +180,7 @@ void VID_Update (vrect_t *rects)
 			.h = rect->height,
 		};
 
-		SDL_BlitSurface(surface, sdl_rect, win_surface, sdl_rect);
+		SDL_BlitSurface (surface, sdl_rect, win_surface, sdl_rect);
 
 		sdl_rect++;
 	}
@@ -298,6 +299,7 @@ static int TranslateSdlKey (SDL_Keycode key)
 	case SDLK_HOME      : return K_HOME;
 	case SDLK_END       : return K_END;
 	case SDLK_PAUSE     : return K_PAUSE;
+
 // // normal keys should be passed as lowercased ascii
 	default: return 0;
 	}

@@ -29,15 +29,12 @@ char	*cvar_null_string = "";
 Cvar_FindVar
 ============
 */
-cvar_t *Cvar_FindVar (char *var_name)
+cvar_t *Cvar_FindVar (const char *var_name)
 {
-	cvar_t	*var;
-	
-	for (var=cvar_vars ; var ; var=var->next)
+	for (cvar_t *var = cvar_vars; var; var = var->next)
 		if (!Q_strcmp (var_name, var->name))
 			return var;
-
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -101,7 +98,7 @@ char *Cvar_CompleteVariable (char *partial)
 Cvar_Set
 ============
 */
-void Cvar_Set (char *var_name, char *value)
+void Cvar_Set (const char *var_name, const char *value)
 {
 	cvar_t	*var;
 	qboolean changed;

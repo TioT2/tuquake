@@ -22,8 +22,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <SDL3/SDL.h>
 
+#include <errno.h>
 #include "quakedef.h"
-#include "errno.h"
 
 qboolean isDedicated = false;
 
@@ -196,8 +196,11 @@ int main (int argc, char **argv)
 
 	if (!SDL_Init (SDL_INIT_VIDEO))
 		return 1;
+	// Bind SDL deinitialization on exit
+	atexit (SDL_Quit);
 
-	parms.memsize = 32*1024*1024;
+	// Allocate 256mb buffer by default
+	parms.memsize = 256 * 1024 * 1024;
 	parms.membase = malloc (parms.memsize);
 	parms.basedir = ".";
 
@@ -215,7 +218,7 @@ int main (int argc, char **argv)
 	double newtime;
 	double oldtime = Sys_FloatTime () - 0.01;
 
-	while (1)
+	for (;;)
 	{
 		if (isDedicated)
 		{
@@ -231,7 +234,6 @@ int main (int argc, char **argv)
 		}
 		else
 		{
-		// yield the CPU for a little while when paused, minimized, or not the focus
 			newtime = Sys_FloatTime ();
 			time = newtime - oldtime;
 		}
@@ -239,6 +241,4 @@ int main (int argc, char **argv)
 		Host_Frame (time);
 		oldtime = newtime;
 	}
-
-	SDL_Quit ();
 }

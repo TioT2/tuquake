@@ -406,6 +406,16 @@ void R_AliasSetUpTransform (int trivial_accept)
 	}
 }
 
+/*
+================
+BDotProduct
+
+Dot product with byte in first parameter
+================
+*/
+static inline float BDotProduct(byte *x, float *y) {
+	return x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
+}
 
 /*
 ================
@@ -418,12 +428,12 @@ void R_AliasTransformFinalVert (finalvert_t *fv, auxvert_t *av,
 	int		temp;
 	float	lightcos, *plightnormal;
 
-	av->fv[0] = DotProduct(pverts->v, aliastransform[0]) +
-			aliastransform[0][3];
-	av->fv[1] = DotProduct(pverts->v, aliastransform[1]) +
-			aliastransform[1][3];
-	av->fv[2] = DotProduct(pverts->v, aliastransform[2]) +
-			aliastransform[2][3];
+	av->fv[0] = BDotProduct(pverts->v, aliastransform[0])
+		+ aliastransform[0][3];
+	av->fv[1] = BDotProduct(pverts->v, aliastransform[1])
+		+ aliastransform[1][3];
+	av->fv[2] = BDotProduct(pverts->v, aliastransform[2])
+		+ aliastransform[2][3];
 
 	fv->v[2] = pstverts->s;
 	fv->v[3] = pstverts->t;
@@ -467,18 +477,15 @@ void R_AliasTransformAndProjectFinalVerts (finalvert_t *fv, stvert_t *pstverts)
 	for (i=0 ; i<r_anumverts ; i++, fv++, pverts++, pstverts++)
 	{
 	// transform and project
-		zi = 1.0 / (DotProduct(pverts->v, aliastransform[2]) +
-				aliastransform[2][3]);
+		zi = 1.0 / (BDotProduct(pverts->v, aliastransform[2]) + aliastransform[2][3]);
 
 	// x, y, and z are scaled down by 1/2**31 in the transform, so 1/z is
 	// scaled up by 1/2**31, and the scaling cancels out for x and y in the
 	// projection
 		fv->v[5] = zi;
 
-		fv->v[0] = ((DotProduct(pverts->v, aliastransform[0]) +
-				aliastransform[0][3]) * zi) + aliasxcenter;
-		fv->v[1] = ((DotProduct(pverts->v, aliastransform[1]) +
-				aliastransform[1][3]) * zi) + aliasycenter;
+		fv->v[0] = ((BDotProduct(pverts->v, aliastransform[0]) + aliastransform[0][3]) * zi) + aliasxcenter;
+		fv->v[1] = ((BDotProduct(pverts->v, aliastransform[1]) + aliastransform[1][3]) * zi) + aliasycenter;
 
 		fv->v[2] = pstverts->s;
 		fv->v[3] = pstverts->t;
