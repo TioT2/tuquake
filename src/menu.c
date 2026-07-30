@@ -131,7 +131,7 @@ Draws one solid graphics character
 */
 void M_DrawCharacter (int cx, int line, int num)
 {
-	Draw_Character ( cx + ((vid.width - 320)>>1), line, num);
+	Draw_Character (cx + (vid.width - 320) / 2, line, num);
 }
 
 void M_Print (int cx, int cy, char *str)
@@ -156,12 +156,12 @@ void M_PrintWhite (int cx, int cy, char *str)
 
 void M_DrawTransPic (int x, int y, qpic_t *pic)
 {
-	Draw_TransPic (x + ((vid.width - 320)>>1), y, pic);
+	Draw_TransPic (x + (vid.width - 320) / 2, y, pic);
 }
 
 void M_DrawPic (int x, int y, qpic_t *pic)
 {
-	Draw_Pic (x + ((vid.width - 320)>>1), y, pic);
+	Draw_Pic (x + (vid.width - 320) / 2, y, pic);
 }
 
 byte identityTable[256];
@@ -1057,9 +1057,9 @@ again:
 /* OPTIONS MENU */
 
 #ifdef _WIN32
-#define	OPTIONS_ITEMS	14
+#define	OPTIONS_ITEMS	15
 #else
-#define	OPTIONS_ITEMS	13
+#define	OPTIONS_ITEMS	14
 #endif
 
 #define	SLIDER_RANGE	10
@@ -1072,12 +1072,12 @@ void M_Menu_Options_f (void)
 	m_state = m_options;
 	m_entersound = true;
 
-#ifdef _WIN32
-	if ((options_cursor == 13) && (modestate != MS_WINDOWED))
-	{
-		options_cursor = 0;
-	}
-#endif
+// #ifdef _WIN32
+// 	if ((options_cursor == 13) && (modestate != MS_WINDOWED))
+// 	{
+// 		options_cursor = 0;
+// 	}
+// #endif
 }
 
 
@@ -1157,11 +1157,15 @@ void M_AdjustSliders (int dir)
 		Cvar_SetValue ("lookstrafe", !lookstrafe.value);
 		break;
 
-#ifdef _WIN32
-	case 13:	// _windowed_mouse
-		Cvar_SetValue ("_windowed_mouse", !_windowed_mouse.value);
+	case 12:    // mouselook
+		Cvar_SetValue ("mouselook", !mouselook.value);
 		break;
-#endif
+
+/// #ifdef _WIN32
+/// 	case 13:	// _windowed_mouse
+/// 		Cvar_SetValue ("_windowed_mouse", !_windowed_mouse.value);
+/// 		break;
+/// #endif
 	}
 }
 
@@ -1240,16 +1244,19 @@ void M_Options_Draw (void)
 	M_Print (16, 120, "            Lookstrafe");
 	M_DrawCheckbox (220, 120, lookstrafe.value);
 
-	if (vid_menudrawfn)
-		M_Print (16, 128, "         Video Options");
+	M_Print (16, 128, "             Mouselook");
+	M_DrawCheckbox (220, 128, mouselook.value);
 
-#ifdef _WIN32
-	if (modestate == MS_WINDOWED)
-	{
-		M_Print (16, 136, "             Use Mouse");
-		M_DrawCheckbox (220, 136, _windowed_mouse.value);
-	}
-#endif
+	if (vid_menudrawfn)
+		M_Print (16, 136, "         Video Options");
+
+// #ifdef _WIN32
+// 	if (modestate == MS_WINDOWED)
+// 	{
+// 		M_Print (16, 136, "             Use Mouse");
+// 		M_DrawCheckbox (220, 136, _windowed_mouse.value);
+// 	}
+// #endif
 
 // cursor
 	M_DrawCharacter (200, 32 + options_cursor*8, 12+((int)(realtime*4)&1));
@@ -1278,7 +1285,7 @@ void M_Options_Key (int k)
 		case 2:
 			Cbuf_AddText ("exec default.cfg\n");
 			break;
-		case 12:
+		case 13:
 			M_Menu_Video_f ();
 			break;
 		default:
@@ -1310,23 +1317,23 @@ void M_Options_Key (int k)
 		break;
 	}
 
-	if (options_cursor == 12 && vid_menudrawfn == NULL)
-	{
-		if (k == K_UPARROW)
-			options_cursor = 11;
-		else
-			options_cursor = 0;
-	}
-
-#ifdef _WIN32
-	if ((options_cursor == 13) && (modestate != MS_WINDOWED))
+	if (options_cursor == 13 && vid_menudrawfn == NULL)
 	{
 		if (k == K_UPARROW)
 			options_cursor = 12;
 		else
 			options_cursor = 0;
 	}
-#endif
+
+// #ifdef _WIN32
+// 	if ((options_cursor == 13) && (modestate != MS_WINDOWED))
+// 	{
+// 		if (k == K_UPARROW)
+// 			options_cursor = 12;
+// 		else
+// 			options_cursor = 0;
+// 	}
+// #endif
 }
 
 //=============================================================================

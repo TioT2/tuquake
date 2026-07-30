@@ -18,7 +18,7 @@ BUILD_RELEASE_DIR=$(BUILD_DIR)/release
 CC=clang
 
 BASE_CFLAGS=-std=c23 -Wno-trigraphs -MMD
-RELEASE_CFLAGS=$(BASE_CFLAGS) -g -O3 -ffast-math
+RELEASE_CFLAGS=$(BASE_CFLAGS) -g -O3 -flto
 DEBUG_CFLAGS=$(BASE_CFLAGS) -g -fsanitize=address -fsanitize=leak -fno-omit-frame-pointer -fno-optimize-sibling-calls
 
 MESA_DIR=/usr/local/src/Mesa-2.6
@@ -42,7 +42,7 @@ TARGETS=$(BUILDDIR)/bin/quake.soft
 # $(BUILDDIR)/bin/glquake
 # $(BUILDDIR)/bin/glquake.glx
 
-build_debug:
+build-debug:
 	@-mkdir $(BUILD_DIR) \
 		$(BUILD_DEBUG_DIR) \
 		$(BUILD_DEBUG_DIR)/bin \
@@ -50,7 +50,7 @@ build_debug:
 		$(BUILD_DEBUG_DIR)/soft
 	$(MAKE) targets BUILDDIR=$(BUILD_DEBUG_DIR) CFLAGS="$(DEBUG_CFLAGS)"
 
-build_release:
+build-release:
 	@-mkdir $(BUILD_DIR) \
 		$(BUILD_RELEASE_DIR) \
 		$(BUILD_RELEASE_DIR)/bin \
@@ -58,7 +58,7 @@ build_release:
 		$(BUILD_RELEASE_DIR)/soft
 	$(MAKE) targets BUILDDIR=$(BUILD_RELEASE_DIR) CFLAGS="$(RELEASE_CFLAGS)"
 
-all: build_debug build_release
+all: build-debug build-release
 targets: $(TARGETS)
 
 #############################################################################

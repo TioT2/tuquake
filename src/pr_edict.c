@@ -280,18 +280,18 @@ Done:
 
 int PR_FindString (const char *string) {
 
-	printf ("search string@%p (\"%s\"): ", string, string);
+	// printf ("search string@%p (\"%s\"): ", string, string);
 
 	// Search inside pr_strngs
 	if (string >= pr_strings && string <= pr_strings + progs->numstrings) {
-		printf ("pr_string at %zu\n", string - pr_strings);
+		// printf ("pr_string at %zu\n", string - pr_strings);
 		return string - pr_strings;
 	}
 
 	// Search inside already set strings
 	for (int i = 0; i < pr_set_strings.length; i++)
 		if (pr_set_strings.strings[i] == string) {
-			printf ("set_string at %d with %d\n", i, -i - 1);
+			// printf ("set_string at %d with %d\n", i, -i - 1);
 			return -i - 1;
 		}
 
@@ -323,7 +323,7 @@ int PR_FindString (const char *string) {
 
 	int id = -pr_set_strings.length - 1;
 
-	printf ("new set_string with %d\n", id);
+	// printf ("new set_string with %d\n", id);
 	pr_set_strings.strings[pr_set_strings.length++] = string;
 	return id;
 }

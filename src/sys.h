@@ -41,7 +41,7 @@ void Sys_mkdir (char *path);
 //
 void Sys_DebugLog(char *file, char *fmt, ...);
 
-void Sys_Error (char *error, ...);
+[[noreturn]] void Sys_Error (char *error, ...);
 // an error will cause the entire program to exit
 
 void Sys_Printf (char *fmt, ...);

@@ -45,6 +45,7 @@ void GM_Free (void *ptr) {
 extern viddef_t vid; // global video state
 unsigned short d_8to16table[256];
 unsigned d_8to24table[256];
+
 void (*vid_menudrawfn)(void);
 void (*vid_menukeyfn)(int key);
 
@@ -59,9 +60,18 @@ typedef struct
 	/// Main window
 	SDL_Window *window;
 
+	/// Mouse state
+	struct {
+		float x, y;
+		float dx, dy;
+	} mouse;
+
 	struct {
 		/// Mouse initialization bitflag
-		bool mouse_init : 1;
+		bool mouse_available : 1;
+
+		/// Window is focused now
+		bool window_focus : 1;
 	};
 } sdlctx_t;
 
@@ -209,9 +219,9 @@ static int TranslateSdlMouseButton (uint8_t button)
 {
 	switch (button)
 	{
-	case 0: return K_MOUSE1;
-	case 1: return K_MOUSE2;
-	case 2: return K_MOUSE3;
+	case 1: return K_MOUSE1;
+	case 2: return K_MOUSE2;
+	case 3: return K_MOUSE3;
 	}
 
 	return 0;
@@ -220,50 +230,16 @@ static int TranslateSdlMouseButton (uint8_t button)
 /// Translate SDL keycode to key
 static int TranslateSdlKey (SDL_Keycode key)
 {
+	// SDLK === ASCII in this part
+	if (key >= SDLK_SPACE && key <= SDLK_DELETE)
+		return (char) key;
+
+	// Special keys
 	switch (key)
 	{
 	case SDLK_TAB       : return K_TAB;
 	case SDLK_RETURN    : return K_ENTER;
 	case SDLK_ESCAPE    : return K_ESCAPE;
-	case SDLK_SPACE     : return K_SPACE;
-
-	case SDLK_0         : return '0';
-	case SDLK_1         : return '1';
-	case SDLK_2         : return '2';
-	case SDLK_3         : return '3';
-	case SDLK_4         : return '4';
-	case SDLK_5         : return '5';
-	case SDLK_6         : return '6';
-	case SDLK_7         : return '7';
-	case SDLK_8         : return '8';
-	case SDLK_9         : return '9';
-
-	case SDLK_A         : return 'a';
-	case SDLK_B         : return 'b';
-	case SDLK_C         : return 'c';
-	case SDLK_D         : return 'd';
-	case SDLK_E         : return 'e';
-	case SDLK_F         : return 'f';
-	case SDLK_G         : return 'g';
-	case SDLK_H         : return 'h';
-	case SDLK_I         : return 'i';
-	case SDLK_J         : return 'j';
-	case SDLK_K         : return 'k';
-	case SDLK_L         : return 'l';
-	case SDLK_M         : return 'm';
-	case SDLK_N         : return 'n';
-	case SDLK_O         : return 'o';
-	case SDLK_P         : return 'p';
-	case SDLK_Q         : return 'q';
-	case SDLK_R         : return 'r';
-	case SDLK_S         : return 's';
-	case SDLK_T         : return 't';
-	case SDLK_U         : return 'u';
-	case SDLK_V         : return 'v';
-	case SDLK_W         : return 'w';
-	case SDLK_X         : return 'x';
-	case SDLK_Y         : return 'y';
-	case SDLK_Z         : return 'z';
 
 	case SDLK_BACKSPACE : return K_BACKSPACE;
 	case SDLK_LEFT      : return K_LEFTARROW;
@@ -299,14 +275,17 @@ static int TranslateSdlKey (SDL_Keycode key)
 	case SDLK_HOME      : return K_HOME;
 	case SDLK_END       : return K_END;
 	case SDLK_PAUSE     : return K_PAUSE;
-
-// // normal keys should be passed as lowercased ascii
-	default: return 0;
 	}
+
+	return 0;
 }
 
 void Sys_SendKeyEvents (void)
 {
+	// Clear relative movement
+	sdl.mouse.dx = 0.f;
+	sdl.mouse.dy = 0.f;
+
 	SDL_Event event = {};
 	while (SDL_PollEvent (&event))
 	{
@@ -321,12 +300,12 @@ void Sys_SendKeyEvents (void)
 			break;
 
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
-			if (sdl.mouse_init)
+			if (sdl.mouse_available)
 				Key_Event (TranslateSdlMouseButton (event.button.button), true);
 			break;
 
 		case SDL_EVENT_MOUSE_BUTTON_UP:
-			if (sdl.mouse_init)
+			if (sdl.mouse_available)
 				Key_Event (TranslateSdlMouseButton (event.button.button), false);
 			break;
 
@@ -339,6 +318,22 @@ void Sys_SendKeyEvents (void)
 			// Or do resize somewhere in other place?
 			ResizeBuffers (event.window.data1, event.window.data2);
 			break;
+
+		case SDL_EVENT_MOUSE_MOTION:
+			sdl.mouse.x = event.motion.x;
+			sdl.mouse.y = event.motion.y;
+
+			sdl.mouse.dx += event.motion.xrel;
+			sdl.mouse.dy += event.motion.yrel;
+			break;
+
+		case SDL_EVENT_WINDOW_FOCUS_GAINED:
+			sdl.window_focus = true;
+			break;
+
+		case SDL_EVENT_WINDOW_FOCUS_LOST:
+			sdl.window_focus = false;
+			break;
 		}
 	}
 }
@@ -349,25 +344,56 @@ void Sys_SendKeyEvents (void)
 
 void IN_Init (void)
 {
-	sdl.mouse_init = SDL_SetWindowRelativeMouseMode (sdl.window, true);
+	sdl.mouse_available = !COM_CheckParm ("-nomouse");
 }
 
 void IN_Shutdown (void)
 {
-	if (!sdl.mouse_init)
-		return;
-
-	SDL_SetWindowRelativeMouseMode (sdl.window, false);
 }
 
 void IN_Commands (void)
 {
-	if (!sdl.mouse_init)
-		return;
 }
 
 void IN_Move (usercmd_t *cmd)
 {
-	if (!sdl.mouse_init)
+	if (!sdl.mouse_available)
 		return;
+
+	if (key_dest != key_game || !sdl.window_focus) {
+		SDL_SetWindowRelativeMouseMode (sdl.window, false);
+		return;
+	}
+
+	SDL_SetWindowRelativeMouseMode (sdl.window, true);
+
+	float mdx = sdl.mouse.dx * sensitivity.value;
+	float mdy = sdl.mouse.dy * sensitivity.value;
+
+	// Mouselook button is essentially mlook
+	bool mlook = (bool) mouselook.value ^ (in_mlook.state & 1);
+
+	if ( (in_strafe.state & 1) || (lookstrafe.value && mlook ))
+		cmd->sidemove += m_side.value * mdx;
+	else
+		cl.viewangles[YAW] -= m_yaw.value * mdx;
+
+	if (mlook)
+		V_StopPitchDrift ();
+
+	if ( mlook && !(in_strafe.state & 1))
+	{
+		cl.viewangles[PITCH] += m_pitch.value * mdy;
+		if (cl.viewangles[PITCH] > 80)
+			cl.viewangles[PITCH] = 80;
+		if (cl.viewangles[PITCH] < -70)
+			cl.viewangles[PITCH] = -70;
+	}
+	else
+	{
+		if ((in_strafe.state & 1) && noclip_anglehack)
+			cmd->upmove -= m_forward.value * mdy;
+		else
+			cmd->forwardmove -= m_forward.value * mdy;
+	}
 }

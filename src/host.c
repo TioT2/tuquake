@@ -551,7 +551,7 @@ Host_ServerFrame
 */
 #ifdef FPS_20
 
-void _Host_ServerFrame (void)
+void Impl_Host_ServerFrame (void)
 {
 // run the world state	
 	pr_global_struct->frametime = host_frametime;
@@ -587,7 +587,7 @@ void Host_ServerFrame (void)
 		else
 			host_frametime = temp_host_frametime;
 		temp_host_frametime -= host_frametime;
-		_Host_ServerFrame ();
+		Impl_Host_ServerFrame ();
 	}
 	host_frametime = save_host_frametime;
 
@@ -630,7 +630,7 @@ Host_Frame
 Runs all active servers
 ==================
 */
-void _Host_Frame (float time)
+void Impl_Host_Frame (float time)
 {
 	static double		time1 = 0;
 	static double		time2 = 0;
@@ -735,12 +735,12 @@ void Host_Frame (float time)
 
 	if (!serverprofile.value)
 	{
-		_Host_Frame (time);
+		Impl_Host_Frame (time);
 		return;
 	}
 	
 	time1 = Sys_FloatTime ();
-	_Host_Frame (time);
+	Impl_Host_Frame (time);
 	time2 = Sys_FloatTime ();	
 	
 	timetotal += time2 - time1;
@@ -882,32 +882,19 @@ void Host_Init (quakeparms_t *parms)
 		if (!host_colormap)
 			Sys_Error ("Couldn't load gfx/colormap.lmp");
 
-#ifndef _WIN32 // on non win32, mouse comes before video for security reasons
-		IN_Init ();
-#endif
+
 		VID_Init (host_basepal);
+		IN_Init ();
 
 		Draw_Init ();
 		SCR_Init ();
 		R_Init ();
-#ifndef	_WIN32
-	// on Win32, sound initialization has to come before video initialization, so we
-	// can put up a popup if the sound hardware is in use
-		S_Init ();
-#else
 
-#ifdef	GLQUAKE
-	// FIXME: doesn't use the new one-window approach yet
 		S_Init ();
-#endif
 
-#endif	// _WIN32
 		CDAudio_Init ();
 		Sbar_Init ();
 		CL_Init ();
-#ifdef _WIN32 // on non win32, mouse comes before video for security reasons
-		IN_Init ();
-#endif
 	}
 
 	Cbuf_InsertText ("exec quake.rc\n");
