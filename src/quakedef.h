@@ -45,6 +45,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <stdlib.h>
 #include <setjmp.h>
 #include <inttypes.h>
+#include <stdbool.h>
 
 #if defined(_WIN32) && !defined(WINDED)
 

@@ -34,7 +34,7 @@ cvar_t *Cvar_FindVar (const char *var_name)
 	for (cvar_t *var = cvar_vars; var; var = var->next)
 		if (!Q_strcmp (var_name, var->name))
 			return var;
-	return nullptr;
+	return NULL;
 }
 
 /*

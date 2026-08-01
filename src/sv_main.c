@@ -1197,4 +1197,3 @@ void SV_SpawnServer (char *server)
 	
 	Con_DPrintf ("Server spawned.\n");
 }
-

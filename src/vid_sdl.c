@@ -135,8 +135,8 @@ void VID_ShiftPalette (unsigned char *palette)
 void VID_Init (unsigned char *palette)
 {
 	// Initial frame dimensions
-	constexpr int init_width = 800;
-	constexpr int init_height = 600;
+	const int init_width = 800;
+	const int init_height = 600;
 
 	// Initialize palette
 	sdl.palette = SDL_CreatePalette (256);
