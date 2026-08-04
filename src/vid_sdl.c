@@ -105,8 +105,8 @@ static void ResizeBuffers (uint32_t width, uint32_t height)
 	vid.rowbytes = vid.conrowbytes = width;
 	vid.buffer   = vid.conbuffer   = sdl.color_buffer_data;
 
-	// Magic formula from other vid_* implementations
-	vid.aspect = ((float)height / width) * (320.0f / 240.0f);
+	// Magic formula from other vid_* implementations works worse...
+	vid.aspect = 1.0; // ((float)height / width) * (320.0f / 240.0f);
 
 	vid.recalc_refdef = 1;
 	Con_CheckResize ();
