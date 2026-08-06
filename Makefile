@@ -17,7 +17,7 @@ BUILD_RELEASE_DIR=$(BUILD_DIR)/release
 
 CC=clang
 
-BASE_CFLAGS=-std=c99 -Wno-trigraphs -MMD
+BASE_CFLAGS=-std=c23 -Wno-trigraphs -MMD
 RELEASE_CFLAGS=$(BASE_CFLAGS) -O3
 DEBUG_CFLAGS=$(BASE_CFLAGS) -g -fsanitize=address -fsanitize=leak -fno-omit-frame-pointer -fno-optimize-sibling-calls
 
@@ -134,10 +134,16 @@ SOFT_SRCNAMES = \
 	wad.c \
 	world.c \
 	\
-	cd_null.c \
+	in_sdl.c \
 	sys_sdl.c \
 	vid_sdl.c \
-	snd_null.c
+	cd_null.c \
+	snd_dma.c \
+	snd_mem.c \
+	snd_mix.c \
+	snd_sdl.c
+# snd_linux.c
+# snd_null.c
 # cd_linux.c \ # sys_linux.c \ # vid_x.c \ # snd_null.c # snd_dma.c snd_mem.c snd_mix.c snd_linux.c
 
 SOFT_SRCS=$(patsubst %.c, src/%.c, $(SOFT_SRCNAMES))

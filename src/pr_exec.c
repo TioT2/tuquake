@@ -393,8 +393,6 @@ void PR_ExecuteProgram (func_t fnum)
 while (1)
 {
 	s++;	// next statement
-	if (s == 5109)
-		printf("5109!\n");
 
 	st = &pr_statements[s];
 	a = (eval_t *)&pr_globals[(uint16_t)st->a];

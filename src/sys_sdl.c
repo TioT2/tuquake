@@ -20,10 +20,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 // sys_sdl.c -- SDL3 system interface code
 
-#include <SDL3/SDL.h>
-
 #include <errno.h>
 #include "quakedef.h"
+
+#include "sdlquake.h"
 
 qboolean isDedicated = false;
 
@@ -186,6 +186,129 @@ char *Sys_ConsoleInput (void)
 void Sys_Sleep (void)
 {
 	SDL_DelayNS(1);
+}
+
+static int TranslateSdlMouseButton (uint8_t button)
+{
+	switch (button)
+	{
+	case 1: return K_MOUSE1;
+	case 2: return K_MOUSE2;
+	case 3: return K_MOUSE3;
+	}
+
+	return 0;
+}
+
+/// Translate SDL keycode to key
+static int TranslateSdlKey (SDL_Keycode key)
+{
+	// SDLK === ASCII in this part
+	if (key >= SDLK_SPACE && key <= SDLK_DELETE)
+		return (char) key;
+
+	// Special keys
+	switch (key)
+	{
+	case SDLK_TAB       : return K_TAB;
+	case SDLK_RETURN    : return K_ENTER;
+	case SDLK_ESCAPE    : return K_ESCAPE;
+
+	case SDLK_BACKSPACE : return K_BACKSPACE;
+	case SDLK_LEFT      : return K_LEFTARROW;
+	case SDLK_RIGHT     : return K_RIGHTARROW;
+	case SDLK_DOWN      : return K_DOWNARROW;
+	case SDLK_UP        : return K_UPARROW;
+
+	case SDLK_F1        : return K_F1;
+	case SDLK_F2        : return K_F2;
+	case SDLK_F3        : return K_F3;
+	case SDLK_F4        : return K_F4;
+	case SDLK_F5        : return K_F5;
+	case SDLK_F6        : return K_F6;
+	case SDLK_F7        : return K_F7;
+	case SDLK_F8        : return K_F8;
+	case SDLK_F9        : return K_F9;
+	case SDLK_F10       : return K_F10;
+	case SDLK_F11       : return K_F11;
+
+	case SDLK_LALT      :
+	case SDLK_RALT      : return K_ALT;
+
+	case SDLK_LCTRL     :
+	case SDLK_RCTRL     : return K_CTRL;
+
+	case SDLK_LSHIFT    :
+	case SDLK_RSHIFT    : return K_SHIFT;
+
+	case SDLK_INSERT    : return K_INS;
+	case SDLK_DELETE    : return K_DEL;
+	case SDLK_PAGEDOWN  : return K_PGDN;
+	case SDLK_PAGEUP    : return K_PGUP;
+	case SDLK_HOME      : return K_HOME;
+	case SDLK_END       : return K_END;
+	case SDLK_PAUSE     : return K_PAUSE;
+	}
+
+	return 0;
+}
+
+void Sys_SendKeyEvents (void)
+{
+	// Clear relative movement
+	sdl.mouse.dx = 0.f;
+	sdl.mouse.dy = 0.f;
+
+	SDL_Event event = {};
+	while (SDL_PollEvent (&event))
+	{
+		switch (event.type)
+		{
+		case SDL_EVENT_KEY_DOWN:
+			Key_Event (TranslateSdlKey (event.key.key), true);
+			break;
+
+		case SDL_EVENT_KEY_UP:
+			Key_Event (TranslateSdlKey (event.key.key), false);
+			break;
+
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+			if (sdl.mouse_available)
+				Key_Event (TranslateSdlMouseButton (event.button.button), true);
+			break;
+
+		case SDL_EVENT_MOUSE_BUTTON_UP:
+			if (sdl.mouse_available)
+				Key_Event (TranslateSdlMouseButton (event.button.button), false);
+			break;
+
+		case SDL_EVENT_QUIT:
+			// uugh, bad solution
+			Sys_Quit ();
+			break;
+
+		case SDL_EVENT_WINDOW_RESIZED:
+			// Or do resize somewhere in other place?
+			Q_SDL_ResizeBuffers (event.window.data1, event.window.data2);
+			break;
+
+		case SDL_EVENT_MOUSE_MOTION:
+			sdl.mouse.x = event.motion.x;
+			sdl.mouse.y = event.motion.y;
+
+			sdl.mouse.dx += event.motion.xrel;
+			sdl.mouse.dy += event.motion.yrel;
+			break;
+
+		case SDL_EVENT_WINDOW_FOCUS_GAINED:
+			sdl.window_focus = true;
+			break;
+
+		case SDL_EVENT_WINDOW_FOCUS_LOST:
+			sdl.window_focus = false;
+			break;
+		}
+	}
 }
 
 //=============================================================================
