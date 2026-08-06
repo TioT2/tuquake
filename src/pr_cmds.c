@@ -230,7 +230,7 @@ setmodel(entity, model)
 */
 void PF_setmodel (void)
 {
-	char	**check;
+	const char	**check;
 	model_t	*mod;
 	int		i;
 
@@ -503,7 +503,7 @@ PF_ambientsound
 */
 void PF_ambientsound (void)
 {
-	char		**check;
+	const char	**check;
 	const char	*samp;
 	float		*pos;
 	float 		vol, attenuation;
@@ -1098,8 +1098,8 @@ void PF_precache_sound (void)
 
 void PF_precache_model (void)
 {
-	char	*s;
-	int		i;
+	const char *s;
+	int i;
 	
 	if (sv.state != ss_loading)
 		PR_RunError ("PF_Precache_*: Precache can only be done in spawn functions");
@@ -1228,7 +1228,7 @@ void(float style, string value) lightstyle
 void PF_lightstyle (void)
 {
 	int		style;
-	char	*val;
+	const char	*val;
 	client_t	*client;
 	int			j;
 	

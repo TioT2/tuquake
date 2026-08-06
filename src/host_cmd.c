@@ -641,8 +641,9 @@ void Host_Loadgame_f (void)
 	for (i=0 ; i<MAX_LIGHTSTYLES ; i++)
 	{
 		fscanf (f, "%s\n", str);
-		sv.lightstyles[i] = Hunk_Alloc (strlen(str)+1);
-		strcpy (sv.lightstyles[i], str);
+		char *lsbuf = Hunk_Alloc (strlen (str) + 1);
+		strcpy (lsbuf, str);
+		sv.lightstyles[i] = lsbuf;
 	}
 
 // load the edicts out of the savegame file

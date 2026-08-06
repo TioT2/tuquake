@@ -115,8 +115,8 @@ Larger attenuations will drop off.  (max 4 attenuation)
 
 ==================
 */  
-void SV_StartSound (edict_t *entity, int channel, char *sample, int volume,
-    float attenuation)
+void SV_StartSound (edict_t *entity, int channel, const char *sample,
+	int volume, float attenuation)
 {       
     int         sound_num;
     int field_mask;
@@ -188,7 +188,7 @@ This will be sent on the initial connection and upon each server load.
 */
 void SV_SendServerinfo (client_t *client)
 {
-	char			**s;
+	const char		**s;
 	char			message[2048];
 
 	MSG_WriteByte (&client->message, svc_print);

@@ -5,6 +5,7 @@
 #
 # ELF only
 #
+.PHONY: clean clean-debug clean-release build build-debug build-release
 
 BASEVERSION=1.09
 VERSION=$(BASEVERSION)
@@ -15,7 +16,7 @@ BUILD_DIR=build
 BUILD_DEBUG_DIR=$(BUILD_DIR)/debug
 BUILD_RELEASE_DIR=$(BUILD_DIR)/release
 
-CC=clang
+CC=gcc
 
 BASE_CFLAGS=-std=c23 -Wno-trigraphs -MMD
 RELEASE_CFLAGS=$(BASE_CFLAGS) -O3
@@ -237,13 +238,9 @@ $(BUILDDIR)/bin/glquake.glx : $(GL_OBJS) $(GLX_OBJS)
 	$(CC) $(CFLAGS) -o $@ $(GL_OBJS) $(GLX_OBJS) $(GLLDFLAGS) $(LDFLAGS)
 
 clean: clean-debug clean-release
-	rm -f squake.spec glquake.spec quake.x11.spec
 
 clean-debug:
-	$(MAKE) clean2 BUILDDIR=$(BUILD_DEBUG_DIR) CFLAGS="$(DEBUG_CFLAGS)"
+	rm -rf $(BUILD_DEBUG_DIR)
 
 clean-release:
-	$(MAKE) clean2 BUILDDIR=$(BUILD_RELEASE_DIR) CFLAGS="$(DEBUG_CFLAGS)"
-
-clean2:
-	-rm -f $(SOFT_OBJS) $(GL_OBJS) $(GLSVGA_OBJS) $(GLX_OBJS)
+	rm -rf $(BUILD_RELEASE_DIR)
