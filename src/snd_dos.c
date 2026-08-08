@@ -30,7 +30,7 @@ GUS SUPPORT
 ===============================================================================
 */
 
-qboolean GUS_Init (void);
+bool GUS_Init (void);
 int GUS_GetDMAPos (void);
 void GUS_Shutdown (void);
 
@@ -350,7 +350,7 @@ BLASTER_Init
 Returns false if nothing is found.
 ==================
 */
-qboolean BLASTER_Init(void)
+bool BLASTER_Init(void)
 {
 	int 	size;
 	int 	realaddr;
@@ -572,7 +572,7 @@ Returns false if nothing is found.
 Returns true and fills in the "shm" structure with information for the mixer.
 ==================
 */
-qboolean SNDDMA_Init(void)
+bool SNDDMA_Init(void)
 {
 	if (GUS_Init ())
 	{

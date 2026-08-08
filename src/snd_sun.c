@@ -45,7 +45,7 @@ int pending;
 
 static int lastwrite = 0;
 
-qboolean SNDDMA_Init(void)
+bool SNDDMA_Init(void)
 {
 	int rc;
 	int fmt;

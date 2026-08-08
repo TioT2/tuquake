@@ -66,7 +66,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ESCAPE_COMMAND			0xe0
 #define ESCAPE_EOM				0x19
 
-static qboolean listening = false;
+static bool listening = false;
 
 
 typedef struct SerialLine_s
@@ -76,9 +76,9 @@ typedef struct SerialLine_s
 	int					lengthStated;
 	int					lengthFound;
 	int					tty;
-	qboolean			connected;
-	qboolean			connecting;
-	qboolean			client;
+	bool			connected;
+	bool			connecting;
+	bool			client;
 	double				connect_time;
 	unsigned short		crcStated;
 	unsigned short		crcValue;
@@ -391,19 +391,19 @@ void Serial_Shutdown (void)
 }
 
 
-void Serial_Listen (qboolean state)
+void Serial_Listen (bool state)
 {
 	listening = state;
 }
 
 
-qboolean Serial_CanSendMessage (qsocket_t *sock)
+bool Serial_CanSendMessage (qsocket_t *sock)
 {
 	return sock->canSend;
 }
 
 
-qboolean Serial_CanSendUnreliableMessage (qsocket_t *sock)
+bool Serial_CanSendUnreliableMessage (qsocket_t *sock)
 {
 	return TTY_OutputQueueIsEmpty(((SerialLine *)sock->driverdata)->tty);
 }
@@ -723,7 +723,7 @@ void Serial_Close (qsocket_t *sock)
 char *com_types[] = {"direct", "modem"};
 unsigned com_bauds[] = {9600, 14400, 19200, 28800, 57600};
 
-void Serial_SearchForHosts (qboolean xmit)
+void Serial_SearchForHosts (bool xmit)
 {
 	int		n;
 	SerialLine *p;

@@ -657,7 +657,7 @@ void ClearGf1Ints(void)
 //=============================================================================
 // Get Interwave (UltraSound PnP) configuration if any
 //=============================================================================
-static qboolean GUS_GetIWData(void)
+static bool GUS_GetIWData(void)
 {
    char *Interwave,s[INI_STRING_SIZE];
    FILE *IwFile;
@@ -717,7 +717,7 @@ static qboolean GUS_GetIWData(void)
 //=============================================================================
 // Get UltraSound MAX configuration if any
 //=============================================================================
-static qboolean GUS_GetMAXData(void)
+static bool GUS_GetMAXData(void)
 {
    char *Ultrasnd,*Ultra16;
    int  i;
@@ -786,7 +786,7 @@ static qboolean GUS_GetMAXData(void)
 //=============================================================================
 // Get regular UltraSound configuration if any
 //=============================================================================
-static qboolean GUS_GetGUSData(void)
+static bool GUS_GetGUSData(void)
 {
    char *Ultrasnd;
    int  GusBase,Dma1,Dma2,Irq1,Irq2,i;
@@ -1070,7 +1070,7 @@ static void GUS_StartGf1(int count,BYTE Voices)
 //=============================================================================
 // Figures out what kind of UltraSound we have, if any, and starts it playing
 //=============================================================================
-qboolean GUS_Init(void)
+bool GUS_Init(void)
 {
 	int rc;
 	int RealAddr;

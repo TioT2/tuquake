@@ -51,8 +51,8 @@ extern int				x_screen, x_screen_width, x_screen_height;
 extern int			x_center_height, x_center_width;
 extern int				x_std_event_mask;
 extern Window			x_win, x_root_win;
-extern qboolean			x_fullscreen;
-extern qboolean			x_focus;
+extern bool			x_fullscreen;
+extern bool			x_focus;
 extern int			global_dx, global_dy;
 //
 // globals
@@ -68,7 +68,7 @@ int					x_root_old, y_root_old;
 static int				x_mouse_num, x_mouse_denom, x_mouse_thresh;
 
 
-static qboolean x_grabbed = false;
+static bool x_grabbed = false;
 
 //
 // IN_CenterMouse - center the mouse in the screen

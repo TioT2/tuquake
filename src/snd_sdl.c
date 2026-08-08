@@ -83,7 +83,7 @@ void SDLCALL paintAudioNew (
 	}
 }
 
-qboolean SNDDMA_Init (void)
+bool SNDDMA_Init (void)
 {
 	if(!SDL_InitSubSystem (SDL_INIT_AUDIO)) {
 		Con_Printf ("Couldn't init SDL audio: %s\n", SDL_GetError());

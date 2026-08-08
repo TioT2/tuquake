@@ -122,9 +122,9 @@ void (*qglColorTableEXT) (int, int, int, int, int, const void *);
 
 static float vid_gamma = 1.0;
 
-qboolean is8bit = false;
-qboolean isPermedia = false;
-qboolean gl_mtexable = false;
+bool is8bit = false;
+bool isPermedia = false;
+bool gl_mtexable = false;
 
 /*-----------------------------------------------------------------------*/
 void D_BeginDirectRect (int x, int y, byte *pbitmap, int width, int height)
@@ -223,7 +223,7 @@ void	VID_SetPalette (unsigned char *palette)
 	FILE *f;
 	char s[255];
 	int dist, bestdist;
-	static qboolean palflag = false;
+	static bool palflag = false;
 
 //
 // 8 8 8 encoding
@@ -516,7 +516,7 @@ int findres(int *width, int *height)
 	return GR_RESOLUTION_640x480;
 }
 
-qboolean VID_Is8bit(void)
+bool VID_Is8bit(void)
 {
 	return is8bit;
 }

@@ -23,7 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 extern int desired_speed;
 extern int desired_bits;
 
-qboolean SNDDMA_Init(void)
+bool SNDDMA_Init(void)
 {
 	int size;
 

@@ -77,7 +77,7 @@ typedef struct
 
 cvar_t	m_filter = {"m_filter","1"};
 
-qboolean	mouse_avail;
+bool	mouse_avail;
 int		mouse_buttons;
 int		mouse_oldbuttonstate;
 int		mouse_buttonstate;
@@ -88,16 +88,16 @@ float	old_mouse_x, old_mouse_y;
 cvar_t	in_joystick = {"joystick","1"};
 cvar_t	joy_numbuttons = {"joybuttons","4", true};
 
-qboolean	joy_avail;
+bool	joy_avail;
 int		joy_oldbuttonstate;
 int		joy_buttonstate;
 
 int     joyxl, joyxh, joyyl, joyyh; 
 int		joystickx, joysticky;
 
-qboolean		need_center;
+bool		need_center;
 
-qboolean		extern_avail;
+bool		extern_avail;
 int				extern_buttons;
 int				extern_oldbuttonstate;
 int				extern_buttonstate;
@@ -107,7 +107,7 @@ void IN_StartupExternal (void);
 void IN_ExternalMove (usercmd_t *cmd);
 
 void IN_StartupJoystick (void);
-qboolean IN_ReadJoystick (void);
+bool IN_ReadJoystick (void);
 
 
 void Toggle_AuxLook_f (void)
@@ -407,7 +407,7 @@ void IN_Move (usercmd_t *cmd)
 
 
 
-qboolean IN_ReadJoystick (void)
+bool IN_ReadJoystick (void)
 {
 	int		b;
 	int		count;
@@ -441,7 +441,7 @@ qboolean IN_ReadJoystick (void)
 WaitJoyButton
 =============
 */
-qboolean WaitJoyButton (void) 
+bool WaitJoyButton (void) 
 { 
 	int             oldbuttons, buttons; 
  
@@ -577,7 +577,7 @@ IN_ExternalMove
 */
 void IN_ExternalMove (usercmd_t *cmd)
 {
-	qboolean freelook;
+	bool freelook;
 
 	if (! extern_avail)
 		return;

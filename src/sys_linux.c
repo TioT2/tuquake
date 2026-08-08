@@ -19,7 +19,7 @@
 
 #include "quakedef.h"
 
-qboolean			isDedicated;
+bool			isDedicated;
 
 int nostdout = 0;
 

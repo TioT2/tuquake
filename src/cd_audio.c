@@ -210,12 +210,12 @@ typedef struct
 {
 	int			start;
 	int			length;
-	qboolean	isData;
+	bool	isData;
 } track_info;
 
 typedef struct
 {
-	qboolean	valid;
+	bool	valid;
 	int			leadOutAddress;
 	track_info	track[MAXIMUM_TRACKS];
 	byte		lowTrack;
@@ -226,12 +226,12 @@ static struct cd_request	*cdRequest;
 static union readInfo_u		*readInfo;
 static cd_info				cd;
 
-static qboolean	playing = false;
-static qboolean	wasPlaying = false;
-static qboolean	mediaCheck = false;
-static qboolean	initialized = false;
-static qboolean	enabled = true;
-static qboolean playLooping = false;
+static bool	playing = false;
+static bool	wasPlaying = false;
+static bool	mediaCheck = false;
+static bool	initialized = false;
+static bool	enabled = true;
+static bool playLooping = false;
 static short	cdRequestSegment;
 static short	cdRequestOffset;
 static short	readInfoSegment;
@@ -492,7 +492,7 @@ void CDAudio_SetVolume (byte volume)
 }
 
 
-void CDAudio_Play(byte track, qboolean looping)
+void CDAudio_Play(byte track, bool looping)
 {
 	int		volume;
 
