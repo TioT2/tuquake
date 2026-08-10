@@ -25,6 +25,31 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define	MNET_IPX		1
 #define	MNET_TCP		2
 
+enum m_state_e {
+	m_none,
+	m_main,
+	m_singleplayer,
+	m_load,
+	m_save,
+	m_multiplayer,
+	m_setup,
+	m_net,
+	m_options,
+	m_video,
+	m_keys,
+	m_help,
+	m_quit,
+	m_serialconfig,
+	m_modemconfig,
+	m_lanconfig,
+	m_gameoptions,
+	m_search,
+	m_slist
+};
+
+extern enum m_state_e m_state;
+extern enum m_state_e m_return_state;
+
 extern	int	m_activenet;
 
 //
@@ -35,4 +60,17 @@ void M_Keydown (int key);
 void M_Draw (void);
 void M_ToggleMenu_f (void);
 
+// TODO: Replace by kind of enum-based 'M_SetState' function
+void M_Menu_Options_f (void);
 
+//
+// gui utility functions
+//
+
+void M_DrawSlider (int x, int y, float range);
+void M_DrawCheckbox (int x, int y, int on);
+void M_DrawCharacter (int cx, int line, int num);
+void M_Print (int cx, int cy, char *str);
+void M_PrintWhite (int cx, int cy, char *str);
+void M_DrawTransPic (int x, int y, qpic_t *pic);
+void M_DrawPic (int x, int y, qpic_t *pic);

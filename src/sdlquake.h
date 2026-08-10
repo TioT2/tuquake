@@ -17,22 +17,44 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
-// sdlquake.h -- SDLQUAKE-specific header
+// sdlquake.h -- SDL-specific header
 
 #include <SDL3/SDL.h>
 
 /// SDL-specific context
 typedef struct
 {
-	// software video subsystem data
+#ifdef Q_RENDER_SOFT
+
 	SDL_Palette *palette;
 	uint8_t *color_buffer_data;
 	int16_t *depth_buffer_data;
+
+	/// Current menu key
+	int menu_current_key;
+
+	/// Current resolution scale
+	int resolution_scale;
+
+	/// Maximum value of resolution scale
+	int resolution_scale_max;
+
+#endif
+
+#ifdef Q_RENDER_OPENGL
+	SDL_GLContext gl;
+#endif
 
 	void *cache_data;
 
 	/// Main window
 	SDL_Window *window;
+
+	/// Current window width
+	int window_width;
+
+	/// Current window height
+	int window_height;
 
 	/// Mouse state
 	struct {
@@ -54,10 +76,18 @@ typedef struct
 
 extern sdlctx_t sdl;
 
-// Resize software output buffers
-void Q_SDL_ResizeBuffers (uint32_t width, uint32_t height);
+/// Respond on window resize
+void Q_SDL_WindowResize (uint32_t width, uint32_t height);
 
-/// Allocate memory from global buffer
+/// Set new resolution scale
+bool Q_SDL_SetResolutionScale (int resolution_scale);
+
+// Resize software output buffers
+#ifdef Q_RENDER_SOFT
+void Q_SDL_ResizeBuffers (uint32_t width, uint32_t height);
+#endif
+
+/// Allocate memory from heap
 void * GM_Alloc (size_t count, bool zeroed);
 
 /// Free global-allocated memory

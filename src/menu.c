@@ -26,27 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 extern void (*vid_menudrawfn)(void);
 extern void (*vid_menukeyfn)(int key);
 
-enum {
-	m_none,
-	m_main,
-	m_singleplayer,
-	m_load,
-	m_save,
-	m_multiplayer,
-	m_setup,
-	m_net,
-	m_options,
-	m_video,
-	m_keys,
-	m_help,
-	m_quit,
-	m_serialconfig,
-	m_modemconfig,
-	m_lanconfig,
-	m_gameoptions,
-	m_search,
-	m_slist
-} m_state;
+enum m_state_e m_state;
 
 void M_Menu_Main_f (void);
 	void M_Menu_SinglePlayer_f (void);
@@ -109,9 +89,9 @@ bool	m_entersound;		// play after drawing a frame, so caching
 								// won't disrupt the sound
 bool	m_recursiveDraw;
 
-int			m_return_state;
-bool	m_return_onerror;
-char		m_return_reason [32];
+enum m_state_e	m_return_state;
+bool			m_return_onerror;
+char			m_return_reason [32];
 
 #define StartingGame	(m_multiplayer_cursor == 1)
 #define JoiningGame		(m_multiplayer_cursor == 0)
@@ -119,6 +99,18 @@ char		m_return_reason [32];
 #define DirectConfig	(m_net_cursor == 1)
 #define	IPXConfig		(m_net_cursor == 2)
 #define	TCPIPConfig		(m_net_cursor == 3)
+
+/// X to world coordinates
+static inline int M_XToWorld (int x)
+{
+	return x + (vid.width - 320) / 2;
+}
+
+/// Y to world coordinates
+static inline int M_YToWorld (int y)
+{
+	return y + (vid.height - 200) / 2;
+}
 
 void M_ConfigureNetSubsystem(void);
 
@@ -131,7 +123,7 @@ Draws one solid graphics character
 */
 void M_DrawCharacter (int cx, int line, int num)
 {
-	Draw_Character (cx + (vid.width - 320) / 2, line, num);
+	Draw_Character (M_XToWorld (cx), M_YToWorld (line), num);
 }
 
 void M_Print (int cx, int cy, char *str)
@@ -156,12 +148,12 @@ void M_PrintWhite (int cx, int cy, char *str)
 
 void M_DrawTransPic (int x, int y, qpic_t *pic)
 {
-	Draw_TransPic (x + (vid.width - 320) / 2, y, pic);
+	Draw_TransPic (M_XToWorld (x), M_YToWorld (y), pic);
 }
 
 void M_DrawPic (int x, int y, qpic_t *pic)
 {
-	Draw_Pic (x + (vid.width - 320) / 2, y, pic);
+	Draw_Pic (M_XToWorld (x), M_YToWorld (y), pic);
 }
 
 byte identityTable[256];
@@ -194,7 +186,7 @@ void M_BuildTranslationTable(int top, int bottom)
 
 void M_DrawTransPicTranslate (int x, int y, qpic_t *pic)
 {
-	Draw_TransPicTranslate (x + ((vid.width - 320)>>1), y, pic, translationTable);
+	Draw_TransPicTranslate (M_XToWorld (x), M_YToWorld (y), pic, translationTable);
 }
 
 
@@ -1174,12 +1166,13 @@ void M_DrawSlider (int x, int y, float range)
 {
 	int	i;
 
-	if (range < 0)
-		range = 0;
-	if (range > 1)
-		range = 1;
+	// Normalize range
+	if (isnan(range))   range = 0.5;
+	else if (range < 0) range = 0;
+	else if (range > 1) range = 1;
+
 	M_DrawCharacter (x-8, y, 128);
-	for (i=0 ; i<SLIDER_RANGE ; i++)
+	for (i = 0; i < SLIDER_RANGE; i++)
 		M_DrawCharacter (x + i*8, y, 129);
 	M_DrawCharacter (x+i*8, y, 130);
 	M_DrawCharacter (x + (SLIDER_RANGE-1)*8 * range, y, 131);

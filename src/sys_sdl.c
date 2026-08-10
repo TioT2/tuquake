@@ -288,8 +288,7 @@ void Sys_SendKeyEvents (void)
 			break;
 
 		case SDL_EVENT_WINDOW_RESIZED:
-			// Or do resize somewhere in other place?
-			Q_SDL_ResizeBuffers (event.window.data1, event.window.data2);
+			Q_SDL_WindowResize (event.window.data1, event.window.data2);
 			break;
 
 		case SDL_EVENT_MOUSE_MOTION:

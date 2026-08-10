@@ -28,7 +28,7 @@ LDFLAGS=-lm
 SVGALDFLAGS=-lvga
 
 SOFT_LDFLAGS=$(shell pkg-config --libs sdl3)
-SOFT_CFLAGS=$(shell pkg-config --cflags sdl3)
+SOFT_CFLAGS=$(shell pkg-config --cflags sdl3) -DQ_RENDER_SOFT
 
 MESAGLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -L$(MESA_DIR)/lib -lMesaGL -lglide2x -lX11 -lXext -ldl
 GLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -lGL -lX11 -lXext -ldl -lXxf86dga -lXxf86vm -lm
