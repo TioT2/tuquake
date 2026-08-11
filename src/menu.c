@@ -100,14 +100,14 @@ char			m_return_reason [32];
 #define	IPXConfig		(m_net_cursor == 2)
 #define	TCPIPConfig		(m_net_cursor == 3)
 
-/// X to world coordinates
-static inline int M_XToWorld (int x)
+/// Transform 320x200 X coordinate to centered one
+static inline int M_XCenter (int x)
 {
 	return x + (vid.width - 320) / 2;
 }
 
-/// Y to world coordinates
-static inline int M_YToWorld (int y)
+/// Transform 320x200 Y coordinate to centered one
+static inline int M_YCenter (int y)
 {
 	return y + (vid.height - 200) / 2;
 }
@@ -123,7 +123,7 @@ Draws one solid graphics character
 */
 void M_DrawCharacter (int cx, int line, int num)
 {
-	Draw_Character (M_XToWorld (cx), M_YToWorld (line), num);
+	Draw_Character (M_XCenter (cx), M_YCenter (line), num);
 }
 
 void M_Print (int cx, int cy, char *str)
@@ -148,12 +148,12 @@ void M_PrintWhite (int cx, int cy, char *str)
 
 void M_DrawTransPic (int x, int y, qpic_t *pic)
 {
-	Draw_TransPic (M_XToWorld (x), M_YToWorld (y), pic);
+	Draw_TransPic (M_XCenter (x), M_YCenter (y), pic);
 }
 
 void M_DrawPic (int x, int y, qpic_t *pic)
 {
-	Draw_Pic (M_XToWorld (x), M_YToWorld (y), pic);
+	Draw_Pic (M_XCenter (x), M_YCenter (y), pic);
 }
 
 byte identityTable[256];
@@ -186,7 +186,7 @@ void M_BuildTranslationTable(int top, int bottom)
 
 void M_DrawTransPicTranslate (int x, int y, qpic_t *pic)
 {
-	Draw_TransPicTranslate (M_XToWorld (x), M_YToWorld (y), pic, translationTable);
+	Draw_TransPicTranslate (M_XCenter (x), M_YCenter (y), pic, translationTable);
 }
 
 

@@ -48,7 +48,7 @@ extern viddef_t vid; // global video state
 unsigned short d_8to16table[256];
 unsigned d_8to24table[256];
 
-constexpr int menu_key_num = 10;
+constexpr int menu_key_num = 1;
 
 /// Local menu display function
 static void MenuDraw () {
@@ -62,7 +62,6 @@ static void MenuDraw () {
 
 	M_Print (16, 32, "      Resolution scale");
 	r = (sdl.resolution_scale - 1) / (sdl.resolution_scale_max - 1.0f);
-	Sys_Printf ("%f\n", r);
 	M_DrawSlider (220, 32, r);
 }
 

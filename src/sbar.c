@@ -247,7 +247,6 @@ void Sbar_Init (void)
 	}
 }
 
-
 //=============================================================================
 
 // drawing routines are relative to the status bar location
@@ -1045,6 +1044,22 @@ void Sbar_Draw (void)
 
 //=============================================================================
 
+/// Intermission X center
+static inline int Sbar_IntXCenter (int x) {
+	return x + (vid.width - 320) / 2;
+}
+
+/// Intermission Y center
+static inline int Sbar_IntYCenter (int y) {
+	return y + (vid.height - 200) / 2;
+}
+
+/// Draw transpic for intermission
+static inline void Sbar_IntDrawTransPic (int x, int y, qpic_t *pic)
+{
+	Draw_TransPic (Sbar_IntXCenter (x), Sbar_IntYCenter (y), pic);
+}
+
 /*
 ==================
 Sbar_IntermissionNumber
@@ -1071,7 +1086,7 @@ void Sbar_IntermissionNumber (int x, int y, int num, int digits, int color)
 		else
 			frame = *ptr -'0';
 
-		Draw_TransPic (x,y,sb_nums[color][frame]);
+		Sbar_IntDrawTransPic (x, y, sb_nums[color][frame]);
 		x += 24;
 		ptr++;
 	}
@@ -1282,25 +1297,25 @@ void Sbar_IntermissionOverlay (void)
 	}
 
 	pic = Draw_CachePic ("gfx/complete.lmp");
-	Draw_Pic (64, 24, pic);
+	Draw_Pic (Sbar_IntXCenter (64), Sbar_IntYCenter (24), pic);
 
 	pic = Draw_CachePic ("gfx/inter.lmp");
-	Draw_TransPic (0, 56, pic);
+	Sbar_IntDrawTransPic (0, 56, pic);
 
 // time
 	dig = cl.completed_time/60;
 	Sbar_IntermissionNumber (160, 64, dig, 3, 0);
-	num = cl.completed_time - dig*60;
-	Draw_TransPic (234,64,sb_colon);
-	Draw_TransPic (246,64,sb_nums[0][num/10]);
-	Draw_TransPic (266,64,sb_nums[0][num%10]);
+	num = cl.completed_time - dig * 60;
+	Sbar_IntDrawTransPic (234, 64, sb_colon);
+	Sbar_IntDrawTransPic (246, 64, sb_nums[0][num/10]);
+	Sbar_IntDrawTransPic (266, 64, sb_nums[0][num%10]);
 
 	Sbar_IntermissionNumber (160, 104, cl.stats[STAT_SECRETS], 3, 0);
-	Draw_TransPic (232,104,sb_slash);
+	Sbar_IntDrawTransPic (232, 104, sb_slash);
 	Sbar_IntermissionNumber (240, 104, cl.stats[STAT_TOTALSECRETS], 3, 0);
 
 	Sbar_IntermissionNumber (160, 144, cl.stats[STAT_MONSTERS], 3, 0);
-	Draw_TransPic (232,144,sb_slash);
+	Sbar_IntDrawTransPic (232, 144, sb_slash);
 	Sbar_IntermissionNumber (240, 144, cl.stats[STAT_TOTALMONSTERS], 3, 0);
 
 }
