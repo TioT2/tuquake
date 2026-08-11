@@ -147,12 +147,9 @@ void SNDDMA_Shutdown (void)
 		return;
 	sdl.snd_initialized = true;
 
-	Con_Printf ("Shutting down SDL sound\n");
 	SDL_QuitSubSystem (SDL_INIT_AUDIO);
-	if(shm->buffer)
-		GM_Free (shm->buffer);
-	shm->buffer = NULL;
-	shm = NULL;
+	if(dma.buffer)
+		GM_Free (dma.buffer);
 }
 
 int SNDDMA_GetDMAPos (void)

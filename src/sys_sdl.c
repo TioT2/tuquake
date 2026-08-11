@@ -170,6 +170,7 @@ void Sys_Printf (char *fmt, ...)
 // Do something about it
 void Sys_Quit (void)
 {
+	Host_Shutdown ();
 	exit (0);
 }
 
