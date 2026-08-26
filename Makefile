@@ -27,8 +27,11 @@ MESA_DIR=/usr/local/src/Mesa-2.6
 LDFLAGS=-lm
 SVGALDFLAGS=-lvga
 
-SOFT_LDFLAGS=$(shell pkg-config --libs sdl3)
-SOFT_CFLAGS=$(shell pkg-config --cflags sdl3) -DQ_RENDER_SOFT
+SOFT_LDFLAGS:=$(shell pkg-config --libs sdl3)
+SOFT_CFLAGS:=$(shell pkg-config --cflags sdl3) -DQ_RENDER_SOFT
+
+GL_LDFLAGS:=$(shell pkg-config --libs sdl3)
+GL_CFLAGS:=$(shell pkg-config --cflags sdl3) -DQ_RENDER_GL -DGLQUAKE
 
 MESAGLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -L$(MESA_DIR)/lib -lMesaGL -lglide2x -lX11 -lXext -ldl
 GLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -lGL -lX11 -lXext -ldl -lXxf86dga -lXxf86vm -lm
@@ -39,15 +42,15 @@ GLCFLAGS=-DGLQUAKE -I$(MESA_DIR)/include -I/usr/include/glide
 # Common setup
 #############################################################################
 
-TARGETS=$(BUILDDIR)/bin/quake.soft
-# $(BUILDDIR)/bin/glquake
-# $(BUILDDIR)/bin/glquake.glx
+TARGETS=\
+	$(BUILDDIR)/bin/quake.soft\
+	$(BUILDDIR)/bin/quake.gl
 
 build-debug:
 	@-mkdir $(BUILD_DIR) \
 		$(BUILD_DEBUG_DIR) \
 		$(BUILD_DEBUG_DIR)/bin \
-		$(BUILD_DEBUG_DIR)/glquake \
+		$(BUILD_DEBUG_DIR)/gl \
 		$(BUILD_DEBUG_DIR)/soft
 	$(MAKE) targets BUILDDIR=$(BUILD_DEBUG_DIR) CFLAGS="$(DEBUG_CFLAGS)"
 
@@ -55,7 +58,7 @@ build-release:
 	@-mkdir $(BUILD_DIR) \
 		$(BUILD_RELEASE_DIR) \
 		$(BUILD_RELEASE_DIR)/bin \
-		$(BUILD_RELEASE_DIR)/glquake \
+		$(BUILD_RELEASE_DIR)/gl \
 		$(BUILD_RELEASE_DIR)/soft
 	$(MAKE) targets BUILDDIR=$(BUILD_RELEASE_DIR) CFLAGS="$(RELEASE_CFLAGS)"
 
@@ -213,29 +216,24 @@ GL_SRCNAMES = \
 	view.c	\
 	wad.c \
 	world.c \
-	cd_linux.c \
-	sys_linux.c \
+	\
+	cd_null.c \
+	sys_sdl.c \
 	snd_dma.c \
 	snd_mem.c \
 	snd_mix.c \
-	snd_linux.c
+	snd_sdl.c \
+	gl_vidsdl.c
+# snd_linux.c
 
 GL_SRCS = $(patsubst %.c, src/%.c, $(GL_SRCNAMES))
+GL_OBJS = $(patsubst %.c, $(BUILDDIR)/gl/%.o, $(GL_SRCNAMES))
 
-GL_OBJS = $(patsubst %.c, $(BUILDDIR)/glquake/%.o, $(GL_SRCNAMES))
+$(BUILDDIR)/gl/%.o: src/%.c
+	$(CC) $(CFLAGS) $(GL_CFLAGS) -o $@ -c $<
 
-GLSVGA_OBJS=$(BUILDDIR)/glquake/gl_vidlinux.o
-
-GLX_OBJS=$(BUILDDIR)/glquake/gl_vidlinuxglx.o
-
-$(BUILDDIR)/glquake/%.o: src/%.c
-	$(CC) $(CFLAGS) $(GLCFLAGS) -o $@ -c $<
-
-$(BUILDDIR)/bin/glquake : $(GL_OBJS) $(GLSVGA_OBJS)
-	$(CC) $(CFLAGS) -o $@ $(GL_OBJS) $(GLSVGA_OBJS) $(MESAGLLDFLAGS) $(SVGALDFLAGS) $(LDFLAGS)
-
-$(BUILDDIR)/bin/glquake.glx : $(GL_OBJS) $(GLX_OBJS)
-	$(CC) $(CFLAGS) -o $@ $(GL_OBJS) $(GLX_OBJS) $(GLLDFLAGS) $(LDFLAGS)
+$(BUILDDIR)/bin/quake.gl: $(GL_OBJS)
+	$(CC) $(CFLAGS) -o $@ $(GL_OBJS) $(GL_LDFLAGS) $(LDFLAGS)
 
 clean: clean-debug clean-release
 
