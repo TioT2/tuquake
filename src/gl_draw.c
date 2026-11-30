@@ -1261,7 +1261,7 @@ int GL_LoadTexture (char *identifier, int width, int height, byte *data, bool mi
 	glt->height = height;
 	glt->mipmap = mipmap;
 
-	GL_Bind(texture_extension_number );
+	GL_Bind (texture_extension_number);
 
 	GL_Upload8 (data, width, height, mipmap, alpha);
 

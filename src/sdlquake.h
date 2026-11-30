@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 /// SDL-specific context
 typedef struct
 {
+	// software renderer specific data
 #ifdef Q_RENDER_SOFT
 
 	SDL_Palette *palette;
@@ -41,10 +42,12 @@ typedef struct
 
 #endif
 
-#ifdef Q_RENDER_OPENGL
+	// OpenGL renderer specific data
+#ifdef Q_RENDER_GL
 	SDL_GLContext gl;
 #endif
 
+	/// Texture cache data pointer
 	void *cache_data;
 
 	/// Main window

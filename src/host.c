@@ -907,7 +907,6 @@ void Host_Init (quakeparms_t *parms)
 	Sys_Printf ("========Quake Initialized=========\n");	
 }
 
-
 /*
 ===============
 Host_Shutdown

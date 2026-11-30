@@ -22,20 +22,20 @@ BASE_CFLAGS=-std=c23 -Wno-trigraphs -MMD
 RELEASE_CFLAGS=$(BASE_CFLAGS) -O3
 DEBUG_CFLAGS=$(BASE_CFLAGS) -g -fsanitize=address -fsanitize=leak -fno-omit-frame-pointer -fno-optimize-sibling-calls
 
-MESA_DIR=/usr/local/src/Mesa-2.6
+# MESA_DIR=/usr/local/src/Mesa-2.6
 
 LDFLAGS=-lm
-SVGALDFLAGS=-lvga
+# SVGALDFLAGS=-lvga
 
 SOFT_LDFLAGS:=$(shell pkg-config --libs sdl3)
 SOFT_CFLAGS:=$(shell pkg-config --cflags sdl3) -DQ_RENDER_SOFT
 
-GL_LDFLAGS:=$(shell pkg-config --libs sdl3)
-GL_CFLAGS:=$(shell pkg-config --cflags sdl3) -DQ_RENDER_GL -DGLQUAKE
+GL_LDFLAGS:=$(shell pkg-config --libs sdl3 gl)
+GL_CFLAGS:=$(shell pkg-config --cflags sdl3 gl) -DQ_RENDER_GL -DGLQUAKE
 
-MESAGLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -L$(MESA_DIR)/lib -lMesaGL -lglide2x -lX11 -lXext -ldl
-GLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -lGL -lX11 -lXext -ldl -lXxf86dga -lXxf86vm -lm
-GLCFLAGS=-DGLQUAKE -I$(MESA_DIR)/include -I/usr/include/glide
+# MESAGLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -L$(MESA_DIR)/lib -lMesaGL -lglide2x -lX11 -lXext -ldl
+# GLLDFLAGS=-L/usr/X11/lib -L/usr/local/lib -lGL -lX11 -lXext -ldl -lXxf86dga -lXxf86vm -lm
+# GLCFLAGS=-DGLQUAKE -I$(MESA_DIR)/include -I/usr/include/glide
 
 
 #############################################################################
@@ -43,23 +43,23 @@ GLCFLAGS=-DGLQUAKE -I$(MESA_DIR)/include -I/usr/include/glide
 #############################################################################
 
 TARGETS=\
-	$(BUILDDIR)/bin/quake.soft\
-	$(BUILDDIR)/bin/quake.gl
+	$(BUILDDIR)/bin/quake.soft
+#	$(BUILDDIR)/bin/quake.gl
 
 build-debug:
 	@-mkdir $(BUILD_DIR) \
 		$(BUILD_DEBUG_DIR) \
 		$(BUILD_DEBUG_DIR)/bin \
-		$(BUILD_DEBUG_DIR)/gl \
 		$(BUILD_DEBUG_DIR)/soft
+#$(BUILD_DEBUG_DIR)/gl
 	$(MAKE) targets BUILDDIR=$(BUILD_DEBUG_DIR) CFLAGS="$(DEBUG_CFLAGS)"
 
 build-release:
 	@-mkdir $(BUILD_DIR) \
 		$(BUILD_RELEASE_DIR) \
 		$(BUILD_RELEASE_DIR)/bin \
-		$(BUILD_RELEASE_DIR)/gl \
 		$(BUILD_RELEASE_DIR)/soft
+#$(BUILD_RELEASE_DIR)/gl
 	$(MAKE) targets BUILDDIR=$(BUILD_RELEASE_DIR) CFLAGS="$(RELEASE_CFLAGS)"
 
 all: build-debug build-release
@@ -217,6 +217,7 @@ GL_SRCNAMES = \
 	wad.c \
 	world.c \
 	\
+	in_sdl.c \
 	cd_null.c \
 	sys_sdl.c \
 	snd_dma.c \

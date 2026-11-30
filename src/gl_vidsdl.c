@@ -19,6 +19,131 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 
+#include "quakedef.h"
+#include "sdlquake.h"
+
+/// SDL-specific context instance
+sdlctx_t sdl;
+
+void (*vid_menudrawfn)(void);
+void (*vid_menukeyfn)(int key);
+
+unsigned short d_8to16table[256];
+unsigned d_8to24table[256];
+unsigned char d_15to8table[65536];
+
+int	texture_extension_number = 1;
+
+float gldepthmin, gldepthmax;
+
+cvar_t	gl_ztrick = {"gl_ztrick","1"};
+
+void * GM_Alloc (size_t count, bool zeroed)
+{
+	void *ptr = zeroed
+		? calloc (count, 1)
+		: malloc (count);
+
+	if (!ptr)
+		Sys_Error ("Failed to allocate %zu%s bytes with global allocator\n", count, zeroed ? " zeroed" : "");
+
+	return ptr;
+}
+
+void GM_Free (void *ptr)
+{
+	free (ptr);
+}
+
+/// Respond on window resize
+void Q_SDL_WindowResize (uint32_t width, uint32_t height)
+{
+}
+
+/// Set new resolution scale
+bool Q_SDL_SetResolutionScale (int resolution_scale)
+{
+	return false;
+}
+
+const char *gl_vendor;
+const char *gl_renderer;
+const char *gl_version;
+const char *gl_extensions;
+
+
+void VID_Init (unsigned char *palette)
+{
+	sdl = (sdlctx_t) {
+		.window_width = 800,
+		.window_height = 600,
+		.window_focus = true,
+	};
+
+	sdl.window = SDL_CreateWindow (
+		"TUQUAKE",
+		sdl.window_width,
+		sdl.window_height,
+		SDL_WINDOW_RESIZABLE | SDL_WINDOW_OPENGL
+	);
+	if (!sdl.window)
+		Sys_Error ("Cannot open SDL3 window: %s\n", SDL_GetError ());
+
+	sdl.gl = SDL_GL_CreateContext (sdl.window);
+	if (!sdl.gl)
+		Sys_Error ("Cannot create OpenGL context: %s\n", SDL_GetError ());
+
+	if (!SDL_GL_MakeCurrent (sdl.window, sdl.gl))
+		Sys_Error ("Cannot enable OpenGL context: %s\n", SDL_GetError ());
+
+	// Initialize OpenGL strings
+	gl_vendor     = (const char *) glGetString (GL_VENDOR);
+	gl_renderer   = (const char *) glGetString (GL_RENDERER);
+	gl_version    = (const char *) glGetString (GL_VERSION);
+	gl_extensions = (const char *) glGetString (GL_EXTENSIONS);
+}
+
+void VID_Shutdown ()
+{
+	if (sdl.gl)
+	{
+		glFinish ();
+		SDL_GL_MakeCurrent (sdl.window, nullptr);
+		SDL_GL_DestroyContext (sdl.gl);
+
+		sdl.gl = nullptr;
+	}
+
+
+	if (sdl.window)
+	{
+		SDL_DestroyWindow (sdl.window);
+
+		sdl.window = nullptr;
+	}
+}
+
+void GL_BeginRendering (int *x, int *y, int *width, int *height)
+{
+	extern cvar_t gl_clear;
+
+	*x = *y = 0;
+	*width = sdl.window_width;
+	*height = sdl.window_height;
+}
+
+
+void GL_EndRendering (void)
+{
+	// Flush OpenGL commands and swap buffers
+	glFlush ();
+	SDL_GL_SwapWindow (sdl.window);
+}
+
+bool VID_Is8bit() {
+	return false;
+}
+
 #if 0
 
 #include <termios.h>
@@ -143,7 +268,8 @@ int matchmouse(int mouse, char *name)
 {
 	int i;
 	for (i=0 ; i<num_mice ; i++)
-		if (!strcmp(mice[i].name, name))
+		if (!strcm
+p(mice[i].name, name))
 			return i;
 	return mouse;
 }
